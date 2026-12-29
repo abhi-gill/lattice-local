@@ -1,17 +1,17 @@
-//! Strictly read-only reader for the local herd inbox (`~/.local/share/herd/inbox`).
+//! Strictly read-only reader for local herd inboxes (`shared`, per-herd `<herd>/state/inbox`, and named).
 //!
-//! Reads:
-//! - `~/.local/share/herd/inbox/log.jsonl` (tail-capped at 8 MiB): all sent messages across roles
-//!   and threads.
-//! - `~/.local/share/herd/inbox/boxes/<addr>/{new,cur,done}/*.json`: mailbox state per recipient
-//!   (plus fallback parse if a message exists in a box without a `log.jsonl` entry).
-//! - `~/.local/share/herd/inbox/tick.log`: delivery nudge log (`herd-inbox tick`).
+//! Reads from each discovered inbox root:
+//! - `<root>/log.jsonl` (tail-capped at 8 MiB): all sent messages across roles and threads.
+//! - `<root>/boxes/<addr>/{new,cur,done}/*.json`: mailbox state per recipient (plus fallback parse
+//!   if a message exists in a box without a `log.jsonl` entry).
+//! - `<root>/tick.log`: delivery nudge log (`herd-inbox tick`).
 //!
 //! Security & safety boundaries:
 //! - Strictly read-only: NEVER creates, writes, moves, locks, or deletes any inbox file.
 //! - Takes zero filesystem path arguments from the webview; always anchors under `$HOME`.
 //! - Scrubs message subjects, bodies, and tick lines through Lattice's `redact::scrub`.
 
+use super::local::{discover_in, named_inboxes_dir, same_dir, shared_inbox_root, valid_inbox_id};
 use super::provision::list_existing_herd_names;
 use crate::error::AppError;
 use serde::Serialize;
@@ -26,9 +26,26 @@ const MAX_TICK_BYTES: u64 = 1024 * 1024;
 const MAX_MESSAGES: usize = 1000;
 const MAX_TICKS: usize = 200;
 
+/// Metadata about one discovered inbox root, returned to the webview for switching/badges.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct InboxDescriptor {
+    pub id: String,
+    pub root: String,
+    /// `shared` | `herd` | `named`
+    pub scope: String,
+    pub exists: bool,
+    pub herds: Vec<String>,
+    pub message_count: usize,
+    pub unread_count: usize,
+    pub open_questions_count: usize,
+}
+
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct InboxMessage {
+    #[serde(default)]
+    pub inbox_id: String,
     pub id: String,
     pub thread: String,
     pub in_reply_to: Option<String>,
@@ -47,6 +64,8 @@ pub struct InboxMessage {
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct InboxBoxSummary {
+    #[serde(default)]
+    pub inbox_id: String,
     pub address: String,
     pub role: String,
     pub herd: String,
@@ -63,6 +82,8 @@ pub struct InboxBoxSummary {
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct InboxTickEvent {
+    #[serde(default)]
+    pub inbox_id: String,
     pub timestamp: String,
     pub address: String,
     pub detail: String,
@@ -72,6 +93,8 @@ pub struct InboxTickEvent {
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct LocalHerdInboxSnapshot {
+    pub active_inbox_id: String,
+    pub inboxes: Vec<InboxDescriptor>,
     pub inbox_root: String,
     pub exists: bool,
     pub has_local_herds: bool,
@@ -82,6 +105,15 @@ pub struct LocalHerdInboxSnapshot {
     pub truncated: bool,
     pub ticks: Vec<InboxTickEvent>,
     pub read_at_ms: u64,
+}
+
+/// Internal discovered inbox record shared with `provision.rs`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct DiscoveredInbox {
+    pub id: String,
+    pub root: PathBuf,
+    pub scope: String,
+    pub herds: Vec<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -98,6 +130,17 @@ struct ParsedMessage {
     needs_reply: bool,
     created_sec: i64,
     answered_by: Option<String>,
+}
+
+struct SingleInboxData {
+    exists: bool,
+    boxes: Vec<InboxBoxSummary>,
+    messages: Vec<InboxMessage>,
+    total_messages: usize,
+    truncated: bool,
+    ticks: Vec<InboxTickEvent>,
+    unread_count: usize,
+    open_questions_count: usize,
 }
 
 fn now_ms() -> u64 {
@@ -227,7 +270,7 @@ fn parse_message_value(v: &serde_json::Value, redact_fn: &impl Fn(&str) -> Strin
     })
 }
 
-fn parse_ticks(path: &Path, redact_fn: &impl Fn(&str) -> String) -> Vec<InboxTickEvent> {
+fn parse_ticks(inbox_id: &str, path: &Path, redact_fn: &impl Fn(&str) -> String) -> Vec<InboxTickEvent> {
     if !path.is_file() {
         return Vec::new();
     }
@@ -258,6 +301,7 @@ fn parse_ticks(path: &Path, redact_fn: &impl Fn(&str) -> String) -> Vec<InboxTic
             (String::new(), String::new(), safe.clone())
         };
         events.push(InboxTickEvent {
+            inbox_id: inbox_id.to_string(),
             timestamp,
             address,
             detail,
@@ -295,32 +339,104 @@ impl BoxAcc {
     }
 }
 
-/// Read the local herd inbox snapshot under `home/.local/share/herd/inbox` in strictly read-only mode.
-pub(super) fn read_inbox_in(
-    home: &Path,
-    redact_fn: impl Fn(&str) -> String,
-) -> Result<LocalHerdInboxSnapshot, AppError> {
-    let local_herds = list_existing_herd_names(home);
-    let has_local_herds = !local_herds.is_empty();
-    let inbox_root = home.join(".local").join("share").join("herd").join("inbox");
-    let root_str = inbox_root.to_string_lossy().into_owned();
+/// Discover all inboxes under `home`: default `shared`, named inboxes under
+/// `~/.local/share/herd/inboxes/*`, and every inbox resolved from local herds (`~/herd-*`).
+pub(super) fn discover_inboxes_in(home: &Path) -> Vec<DiscoveredInbox> {
+    let mut out: Vec<DiscoveredInbox> = vec![DiscoveredInbox {
+        id: "shared".to_string(),
+        root: shared_inbox_root(home),
+        scope: "shared".to_string(),
+        herds: Vec::new(),
+    }];
 
+    // Named inboxes under ~/.local/share/herd/inboxes/<id>.
+    let named_dir = named_inboxes_dir(home);
+    if let Ok(entries) = std::fs::read_dir(&named_dir) {
+        let mut dirs: Vec<(String, PathBuf)> = entries
+            .flatten()
+            .filter_map(|e| {
+                let p = e.path();
+                if !p.is_dir() {
+                    return None;
+                }
+                let name = e.file_name().to_string_lossy().into_owned();
+                valid_inbox_id(&name).then_some((name, p))
+            })
+            .collect();
+        dirs.sort_by(|a, b| a.0.cmp(&b.0));
+        for (id, root) in dirs {
+            if !out.iter().any(|x| same_dir(&x.root, &root)) {
+                let final_id = disambiguate_id(&out, &id);
+                out.push(DiscoveredInbox {
+                    id: final_id,
+                    root,
+                    scope: "named".to_string(),
+                    herds: Vec::new(),
+                });
+            }
+        }
+    }
+
+    // Merge every local herd's resolved inbox by directory path.
+    for meta in discover_in(home) {
+        if let Some(existing) = out.iter_mut().find(|x| same_dir(&x.root, &meta.inbox.root)) {
+            if !existing.herds.contains(&meta.slug) {
+                existing.herds.push(meta.slug);
+            }
+        } else {
+            let final_id = disambiguate_id(&out, &meta.inbox.id);
+            out.push(DiscoveredInbox {
+                id: final_id,
+                root: meta.inbox.root,
+                scope: meta.inbox.scope,
+                herds: vec![meta.slug],
+            });
+        }
+    }
+
+    for ib in &mut out {
+        ib.herds.sort();
+    }
+    out.sort_by(|a, b| (a.id != "shared").cmp(&(b.id != "shared")).then_with(|| a.id.cmp(&b.id)));
+    out
+}
+
+fn disambiguate_id(existing: &[DiscoveredInbox], desired: &str) -> String {
+    if !existing.iter().any(|x| x.id == desired) {
+        return desired.to_string();
+    }
+    for n in 2..=99 {
+        let suffix = format!("-{n}");
+        let max_prefix = 48 - suffix.len();
+        let prefix = &desired[..desired.len().min(max_prefix)];
+        let candidate = format!("{prefix}{suffix}");
+        if !existing.iter().any(|x| x.id == candidate) {
+            return candidate;
+        }
+    }
+    desired.to_string()
+}
+
+/// Strictly read-only read of a single inbox root directory.
+fn read_single_inbox(
+    inbox_id: &str,
+    inbox_root: &Path,
+    redact_fn: &impl Fn(&str) -> String,
+) -> Result<SingleInboxData, AppError> {
     if !inbox_root.is_dir() {
-        return Ok(LocalHerdInboxSnapshot {
-            inbox_root: root_str,
+        return Ok(SingleInboxData {
             exists: false,
-            has_local_herds,
-            local_herds,
             boxes: Vec::new(),
             messages: Vec::new(),
             total_messages: 0,
             truncated: false,
             ticks: Vec::new(),
-            read_at_ms: now_ms(),
+            unread_count: 0,
+            open_questions_count: 0,
         });
     }
 
-    // 1. Scan boxes/<addr>/{new,cur,done}/*.json without reading or modifying files yet.
+    // 1. Scan boxes/<addr>/{new,cur,done}/*.json without modifying files.
     let mut box_addrs: BTreeSet<String> = BTreeSet::new();
     let mut msg_states: HashMap<String, BTreeMap<String, String>> = HashMap::new();
     let mut box_files: Vec<(String, String, PathBuf)> = Vec::new();
@@ -380,7 +496,7 @@ pub(super) fn read_inbox_in(
             let Ok(v) = serde_json::from_str::<serde_json::Value>(trimmed) else {
                 continue;
             };
-            let Some(m) = parse_message_value(&v, &redact_fn) else {
+            let Some(m) = parse_message_value(&v, redact_fn) else {
                 continue;
             };
             if !parsed_by_id.contains_key(&m.id) {
@@ -404,7 +520,7 @@ pub(super) fn read_inbox_in(
         let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) else {
             continue;
         };
-        let Some(mut m) = parse_message_value(&v, &redact_fn) else {
+        let Some(mut m) = parse_message_value(&v, redact_fn) else {
             continue;
         };
         if m.to.is_empty() {
@@ -432,6 +548,7 @@ pub(super) fn read_inbox_in(
     }
 
     let mut messages: Vec<InboxMessage> = Vec::with_capacity(ordered_ids.len());
+    let mut open_questions_count = 0usize;
     for id in ordered_ids {
         let Some(m) = parsed_by_id.remove(&id) else {
             continue;
@@ -440,6 +557,9 @@ pub(super) fn read_inbox_in(
         let all_recipients_done = !states.is_empty() && states.values().all(|s| s == "done");
         let is_answered = answered_ids.contains(&m.id) || m.answered_by.is_some();
         let unanswered = m.needs_reply && !is_answered && !all_recipients_done;
+        if unanswered {
+            open_questions_count += 1;
+        }
 
         // Sender stats
         {
@@ -484,6 +604,7 @@ pub(super) fn read_inbox_in(
         }
 
         messages.push(InboxMessage {
+            inbox_id: inbox_id.to_string(),
             id: m.id,
             thread: m.thread,
             in_reply_to: m.in_reply_to,
@@ -507,11 +628,14 @@ pub(super) fn read_inbox_in(
         messages.truncate(MAX_MESSAGES);
     }
 
+    let mut unread_count = 0usize;
     let mut boxes: Vec<InboxBoxSummary> = boxes_map
         .into_iter()
         .map(|(address, acc)| {
+            unread_count += acc.unread_count;
             let (role, herd) = parse_address(&address);
             InboxBoxSummary {
+                inbox_id: inbox_id.to_string(),
                 address,
                 role,
                 herd,
@@ -535,13 +659,161 @@ pub(super) fn read_inbox_in(
             .then_with(|| a.address.cmp(&b.address))
     });
 
-    let ticks = parse_ticks(&inbox_root.join("tick.log"), &redact_fn);
+    let ticks = parse_ticks(inbox_id, &inbox_root.join("tick.log"), redact_fn);
+
+    Ok(SingleInboxData {
+        exists: true,
+        boxes,
+        messages,
+        total_messages,
+        truncated,
+        ticks,
+        unread_count,
+        open_questions_count,
+    })
+}
+
+/// Read local herd inbox snapshot(s) under `home` in strictly read-only mode.
+///
+/// When `requested_inbox` is:
+/// - `Some("all")`: merges all discovered existing inboxes.
+/// - `Some(id)`: returns ONLY the inbox matching `id` (errors if unknown/invalid).
+/// - `None`: defaults to `"all"` when multiple inboxes exist on disk, else `"shared"`.
+pub(super) fn read_inbox_in(
+    home: &Path,
+    requested_inbox: Option<&str>,
+    redact_fn: impl Fn(&str) -> String,
+) -> Result<LocalHerdInboxSnapshot, AppError> {
+    let local_herds = list_existing_herd_names(home);
+    let has_local_herds = !local_herds.is_empty();
+    let discovered = discover_inboxes_in(home);
+
+    let mut per_inbox: Vec<(DiscoveredInbox, SingleInboxData)> = Vec::with_capacity(discovered.len());
+    for ib in discovered {
+        let data = read_single_inbox(&ib.id, &ib.root, &redact_fn)?;
+        per_inbox.push((ib, data));
+    }
+
+    let inboxes: Vec<InboxDescriptor> = per_inbox
+        .iter()
+        .map(|(ib, data)| InboxDescriptor {
+            id: ib.id.clone(),
+            root: ib.root.to_string_lossy().into_owned(),
+            scope: ib.scope.clone(),
+            exists: data.exists,
+            herds: ib.herds.clone(),
+            message_count: data.total_messages,
+            unread_count: data.unread_count,
+            open_questions_count: data.open_questions_count,
+        })
+        .collect();
+
+    let existing_count = inboxes.iter().filter(|d| d.exists).count();
+    let active_inbox_id = match requested_inbox.map(str::trim).filter(|s| !s.is_empty()) {
+        Some("all") => "all".to_string(),
+        Some(id) => {
+            if !valid_inbox_id(id) || !per_inbox.iter().any(|(ib, _)| ib.id == id) {
+                return Err(AppError::Invalid("unknown inbox id"));
+            }
+            id.to_string()
+        }
+        None => {
+            if existing_count > 1 {
+                "all".to_string()
+            } else {
+                "shared".to_string()
+            }
+        }
+    };
+
+    let (inbox_root, exists, scope_herds, mut boxes, mut messages, total_messages, truncated, mut ticks) =
+        if active_inbox_id == "all" {
+            let mut boxes = Vec::new();
+            let mut messages = Vec::new();
+            let mut ticks = Vec::new();
+            let mut total_messages = 0usize;
+            let mut truncated = false;
+            let mut single_root: Option<String> = None;
+
+            for (ib, data) in per_inbox {
+                if !data.exists {
+                    continue;
+                }
+                if single_root.is_none() {
+                    single_root = Some(ib.root.to_string_lossy().into_owned());
+                }
+                total_messages += data.total_messages;
+                truncated |= data.truncated;
+                boxes.extend(data.boxes);
+                messages.extend(data.messages);
+                ticks.extend(data.ticks);
+            }
+
+            let root_label = match existing_count {
+                0 => shared_inbox_root(home).to_string_lossy().into_owned(),
+                1 => single_root.unwrap_or_else(|| shared_inbox_root(home).to_string_lossy().into_owned()),
+                n => format!("{n} inboxes"),
+            };
+            (
+                root_label,
+                existing_count > 0,
+                local_herds,
+                boxes,
+                messages,
+                total_messages,
+                truncated,
+                ticks,
+            )
+        } else {
+            let (ib, data) = per_inbox
+                .into_iter()
+                .find(|(ib, _)| ib.id == active_inbox_id)
+                .ok_or(AppError::Invalid("unknown inbox id"))?;
+            let herds = if ib.herds.is_empty() && ib.id == "shared" {
+                local_herds
+            } else {
+                ib.herds
+            };
+            (
+                ib.root.to_string_lossy().into_owned(),
+                data.exists,
+                herds,
+                data.boxes,
+                data.messages,
+                data.total_messages,
+                data.truncated,
+                data.ticks,
+            )
+        };
+
+    messages.sort_by(|a, b| b.created_sec.cmp(&a.created_sec).then_with(|| b.id.cmp(&a.id)));
+    let truncated = truncated || messages.len() > MAX_MESSAGES;
+    if messages.len() > MAX_MESSAGES {
+        messages.truncate(MAX_MESSAGES);
+    }
+
+    ticks.sort_by(|a, b| b.timestamp.cmp(&a.timestamp).then_with(|| a.inbox_id.cmp(&b.inbox_id)));
+    if ticks.len() > MAX_TICKS {
+        ticks.truncate(MAX_TICKS);
+    }
+
+    boxes.sort_by(|a, b| {
+        (a.inbox_id != "shared")
+            .cmp(&(b.inbox_id != "shared"))
+            .then_with(|| a.inbox_id.cmp(&b.inbox_id))
+            .then_with(|| (a.address != "operator").cmp(&(b.address != "operator")))
+            .then_with(|| a.herd.cmp(&b.herd))
+            .then_with(|| a.role.cmp(&b.role))
+            .then_with(|| a.address.cmp(&b.address))
+    });
 
     Ok(LocalHerdInboxSnapshot {
-        inbox_root: root_str,
-        exists: true,
+        active_inbox_id,
+        inboxes,
+        inbox_root,
+        exists,
         has_local_herds,
-        local_herds,
+        local_herds: scope_herds,
         boxes,
         messages,
         total_messages,
@@ -559,12 +831,16 @@ mod tests {
     #[test]
     fn missing_inbox_returns_empty_snapshot_cleanly() {
         let tmp = tempfile::tempdir().unwrap();
-        let snap = read_inbox_in(tmp.path(), |s| s.to_string()).unwrap();
+        let snap = read_inbox_in(tmp.path(), None, |s| s.to_string()).unwrap();
+        assert_eq!(snap.active_inbox_id, "shared");
         assert!(!snap.exists);
         assert!(!snap.has_local_herds);
         assert!(snap.boxes.is_empty());
         assert!(snap.messages.is_empty());
         assert!(snap.ticks.is_empty());
+        assert_eq!(snap.inboxes.len(), 1);
+        assert_eq!(snap.inboxes[0].id, "shared");
+        assert!(!snap.inboxes[0].exists);
     }
 
     #[test]
@@ -608,16 +884,22 @@ mod tests {
         )
         .unwrap();
 
-        let snap = read_inbox_in(home, |s| s.replace("secret-token-12345", "[REDACTED]").replace("sk-secret-value", "[REDACTED]")).unwrap();
+        let snap = read_inbox_in(home, None, |s| {
+            s.replace("secret-token-12345", "[REDACTED]")
+                .replace("sk-secret-value", "[REDACTED]")
+        })
+        .unwrap();
 
+        assert_eq!(snap.active_inbox_id, "shared");
         assert!(snap.exists);
         assert!(snap.has_local_herds);
         assert_eq!(snap.local_herds, vec!["main"]);
         assert_eq!(snap.total_messages, 4);
         assert!(!snap.truncated);
 
-        // Messages sorted newest-first.
+        // Messages sorted newest-first and tagged with inbox_id.
         assert_eq!(snap.messages[0].id, "20261210T080300-dd44");
+        assert_eq!(snap.messages[0].inbox_id, "shared");
         assert_eq!(snap.messages[3].id, "20261210T080000-aa11");
         assert!(snap.messages[3].body.contains("[REDACTED]"));
         assert!(!snap.messages[3].body.contains("secret-token-12345"));
@@ -656,5 +938,62 @@ mod tests {
         // Read-only guarantee: unread message files stay untouched in `new/`.
         assert!(inbox.join("boxes/operator/new/20261210T080000-aa11.json").is_file());
         assert!(inbox.join("boxes/orchestrator@main/new/20261210T080300-dd44.json").is_file());
+    }
+
+    #[test]
+    fn discovers_and_reads_shared_per_herd_and_named_inboxes() {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path();
+
+        // 1. Shared inbox with herd `main`.
+        fs::create_dir_all(home.join("herd-main")).unwrap();
+        let shared = home.join(".local/share/herd/inbox");
+        fs::create_dir_all(shared.join("boxes/operator/new")).unwrap();
+        let s1 = r#"{"id":"s1","thread":"s1","in_reply_to":null,"from":"orchestrator@main","kind":"question","subject":"Shared Q","body":"From main","priority":"normal","needs_reply":true,"created":1000,"to":["operator"]}"#;
+        fs::write(shared.join("boxes/operator/new/s1.json"), s1).unwrap();
+        fs::write(shared.join("log.jsonl"), format!("{s1}\n")).unwrap();
+
+        // 2. Separate per-herd inbox for `flutter` (mirrors ~/herd-flutter/state/inbox).
+        let flutter = home.join("herd-flutter/state/inbox");
+        fs::create_dir_all(flutter.join("boxes/operator/new")).unwrap();
+        fs::create_dir_all(flutter.join("boxes/scroll-builder@flutter/cur")).unwrap();
+        let f1 = r#"{"id":"f1","thread":"f1","in_reply_to":null,"from":"orchestrator@flutter","kind":"update","subject":"Flutter build","body":"Green","priority":"normal","needs_reply":false,"created":2000,"to":["operator","scroll-builder@flutter"]}"#;
+        fs::write(flutter.join("boxes/operator/new/f1.json"), f1).unwrap();
+        fs::write(flutter.join("boxes/scroll-builder@flutter/cur/f1.json"), f1).unwrap();
+        fs::write(flutter.join("log.jsonl"), format!("{f1}\n")).unwrap();
+
+        // 3. Named inbox under ~/.local/share/herd/inboxes/client-a.
+        let named = home.join(".local/share/herd/inboxes/client-a");
+        fs::create_dir_all(named.join("boxes/operator/done")).unwrap();
+        let n1 = r#"{"id":"n1","thread":"n1","in_reply_to":null,"from":"lead@client","kind":"fyi","subject":"Client note","body":"FYI","priority":"normal","needs_reply":false,"created":1500,"to":["operator"]}"#;
+        fs::write(named.join("boxes/operator/done/n1.json"), n1).unwrap();
+        fs::write(named.join("log.jsonl"), format!("{n1}\n")).unwrap();
+
+        // Default (`None`) with multiple existing inboxes selects "all".
+        let all = read_inbox_in(home, None, |s| s.to_string()).unwrap();
+        assert_eq!(all.active_inbox_id, "all");
+        assert!(all.exists);
+        assert_eq!(all.total_messages, 3);
+        assert_eq!(all.inboxes.len(), 3);
+        assert_eq!(all.inboxes.iter().map(|i| i.id.as_str()).collect::<Vec<_>>(), ["shared", "client-a", "flutter"]);
+        assert_eq!(all.messages.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(), ["f1", "n1", "s1"]);
+        // Separate operator boxes retained per inbox.
+        assert_eq!(all.boxes.iter().filter(|b| b.address == "operator").count(), 3);
+
+        // Reading only `flutter` returns only flutter's mail and boxes.
+        let only_flutter = read_inbox_in(home, Some("flutter"), |s| s.to_string()).unwrap();
+        assert_eq!(only_flutter.active_inbox_id, "flutter");
+        assert_eq!(only_flutter.messages.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(), ["f1"]);
+        assert_eq!(only_flutter.messages[0].inbox_id, "flutter");
+        assert_eq!(only_flutter.local_herds, vec!["flutter"]);
+
+        // Reading only `shared` excludes flutter and client-a.
+        let only_shared = read_inbox_in(home, Some("shared"), |s| s.to_string()).unwrap();
+        assert_eq!(only_shared.active_inbox_id, "shared");
+        assert_eq!(only_shared.messages.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(), ["s1"]);
+
+        // Unknown / traversal IDs are rejected.
+        assert!(read_inbox_in(home, Some("../etc"), |s| s.to_string()).is_err());
+        assert!(read_inbox_in(home, Some("missing"), |s| s.to_string()).is_err());
     }
 }

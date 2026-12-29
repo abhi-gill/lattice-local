@@ -198,4 +198,81 @@ describe("InboxView", () => {
     await settle();
     expect(document.querySelector('[data-testid="inbox-empty"]')?.textContent).toContain("read-only mode");
   });
+
+  it("renders multi-inbox switcher pills and requests the focused inbox when switching or jumping from a fleet card", async () => {
+    const multiSnap: LocalHerdInboxSnapshot = {
+      ...structuredClone(FIXTURE),
+      activeInboxId: "all",
+      inboxes: [
+        {
+          id: "shared",
+          root: "/Users/test/.local/share/herd/inbox",
+          scope: "shared",
+          exists: true,
+          herds: ["main"],
+          messageCount: 3,
+          unreadCount: 1,
+          openQuestionsCount: 1,
+        },
+        {
+          id: "flutter",
+          root: "/Users/test/herd-flutter/state/inbox",
+          scope: "herd",
+          exists: true,
+          herds: ["flutter"],
+          messageCount: 1,
+          unreadCount: 0,
+          openQuestionsCount: 0,
+        },
+      ],
+      messages: [
+        ...structuredClone(FIXTURE).messages.map((m) => ({ ...m, inboxId: "shared" })),
+        {
+          id: "m-flutter-1",
+          inboxId: "flutter",
+          thread: "t-flutter",
+          inReplyTo: null,
+          from: "orchestrator@flutter",
+          to: ["scroll-builder@flutter"],
+          kind: "update",
+          subject: "Flutter task ready",
+          body: "Build passed.",
+          priority: "normal",
+          needsReply: false,
+          createdSec: 1796914300,
+          recipientStates: { "scroll-builder@flutter": "cur" },
+          unanswered: false,
+        },
+      ],
+      totalMessages: 4,
+    };
+    const flutterOnly: LocalHerdInboxSnapshot = {
+      ...multiSnap,
+      activeInboxId: "flutter",
+      inboxRoot: "/Users/test/herd-flutter/state/inbox",
+      localHerds: ["flutter"],
+      boxes: [],
+      messages: multiSnap.messages.filter((m) => m.inboxId === "flutter"),
+      totalMessages: 1,
+      ticks: [],
+    };
+    h.localHerdInboxRead.mockImplementation(async (inboxId?: string | null) =>
+      inboxId === "flutter" ? structuredClone(flutterOnly) : structuredClone(multiSnap),
+    );
+
+    app = mount(InboxView, { target: document.body, props: { active: true } });
+    await settle();
+
+    expect(document.querySelector('[data-testid="inbox-switcher"]')).not.toBeNull();
+    expect(document.querySelector('[data-testid="inbox-select-all"]')).not.toBeNull();
+    expect(document.querySelector('[data-testid="inbox-select-flutter"]')?.textContent).toContain("flutter");
+    expect(document.querySelector('[data-testid="inbox-tag-msg-m-flutter-1"]')?.textContent).toBe("flutter");
+
+    document.querySelector<HTMLButtonElement>('[data-testid="inbox-select-flutter"]')!.click();
+    await settle();
+    expect(h.localHerdInboxRead).toHaveBeenLastCalledWith("flutter");
+    const rows = document.querySelectorAll('[data-testid="inbox-list"] .ib-row');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toContain("Flutter task ready");
+  });
 });

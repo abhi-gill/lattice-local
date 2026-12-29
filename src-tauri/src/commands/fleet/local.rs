@@ -11,11 +11,11 @@
 //! - Probes brain URLs through `brain_client::netpolicy` (blocks metadata, link-local, userinfo,
 //!   redirects, and non-HTTP schemes; allows HTTPS and loopback HTTP).
 
-use super::{parse_agents_block, valid_name, FleetBrain, FleetSnapshot};
+use super::{parse_agents_block, valid_name, FleetBrain, FleetInbox, FleetSnapshot};
 use crate::error::AppError;
 use std::collections::HashMap;
 use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -32,6 +32,15 @@ pub(super) struct LocalBrainConfig {
     pub required: bool,
 }
 
+/// Non-secret metadata for a herd's resolved inbox (`shared`, `herd`, or `named`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct LocalInboxConfig {
+    pub id: String,
+    pub root: PathBuf,
+    /// `shared` | `herd` | `named`
+    pub scope: String,
+}
+
 /// Discovered local herd definition, kept in Rust memory (never trusting webview paths/sessions).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct LocalHerdMeta {
@@ -39,8 +48,142 @@ pub(super) struct LocalHerdMeta {
     pub home_dir: PathBuf,
     pub session: String,
     pub brain: Option<LocalBrainConfig>,
+    pub inbox: LocalInboxConfig,
     /// True when `~/.config/herd/herds/<slug>.env` exists (managed via local fleet tools).
     pub managed: bool,
+}
+
+/// Valid inbox identifier: `[a-z0-9][a-z0-9-]{0,47}`.
+pub(super) fn valid_inbox_id(s: &str) -> bool {
+    let b = s.as_bytes();
+    !b.is_empty()
+        && b.len() <= 48
+        && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit())
+        && b.iter()
+            .all(|&c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+}
+
+/// Default shared inbox directory (`~/.local/share/herd/inbox`).
+pub(super) fn shared_inbox_root(home: &Path) -> PathBuf {
+    home.join(".local").join("share").join("herd").join("inbox")
+}
+
+/// Directory containing named multi-herd inboxes (`~/.local/share/herd/inboxes`).
+pub(super) fn named_inboxes_dir(home: &Path) -> PathBuf {
+    home.join(".local").join("share").join("herd").join("inboxes")
+}
+
+/// Expand `~` / `$HOME` and accept only paths strictly under `home` without `..` segments.
+pub(super) fn safe_under_home(home: &Path, raw: &str) -> Option<PathBuf> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.chars().any(char::is_control) {
+        return None;
+    }
+    let expanded = expand_home_path(trimmed, home);
+    if expanded.components().any(|c| matches!(c, Component::ParentDir)) {
+        return None;
+    }
+    let abs = if expanded.is_absolute() {
+        expanded
+    } else {
+        home.join(expanded)
+    };
+    (abs.starts_with(home) && abs != home).then_some(abs)
+}
+
+fn sanitize_inbox_slug(raw: &str) -> String {
+    let mut out = String::new();
+    let mut last_dash = false;
+    for ch in raw.chars() {
+        let c = ch.to_ascii_lowercase();
+        if c.is_ascii_lowercase() || c.is_ascii_digit() {
+            out.push(c);
+            last_dash = false;
+        } else if !last_dash && !out.is_empty() {
+            out.push('-');
+            last_dash = true;
+        }
+        if out.len() >= 48 {
+            break;
+        }
+    }
+    while out.ends_with('-') {
+        out.pop();
+    }
+    if valid_inbox_id(&out) {
+        out
+    } else {
+        "custom".to_string()
+    }
+}
+
+/// Classify a resolved inbox root path into `(id, root, scope)`.
+pub(super) fn classify_inbox_root(
+    home: &Path,
+    root: &Path,
+    explicit_id: Option<&str>,
+) -> LocalInboxConfig {
+    let shared = shared_inbox_root(home);
+    if same_dir(root, &shared) {
+        return LocalInboxConfig {
+            id: "shared".to_string(),
+            root: shared,
+            scope: "shared".to_string(),
+        };
+    }
+
+    let named_dir = named_inboxes_dir(home);
+    if let (Some(parent), Some(name)) = (root.parent(), root.file_name().and_then(|n| n.to_str())) {
+        if same_dir(parent, &named_dir) && valid_inbox_id(name) {
+            return LocalInboxConfig {
+                id: name.to_string(),
+                root: root.to_path_buf(),
+                scope: "named".to_string(),
+            };
+        }
+    }
+
+    // Check `<home>/herd-<slug>/state/inbox` or `<home>/herd-<slug>/inbox`.
+    if root.file_name().and_then(|n| n.to_str()) == Some("inbox") {
+        if let Some(p1) = root.parent() {
+            let herd_dir = if p1.file_name().and_then(|n| n.to_str()) == Some("state") {
+                p1.parent()
+            } else {
+                Some(p1)
+            };
+            if let Some(hd) = herd_dir {
+                if let (Some(hp), Some(hname)) = (hd.parent(), hd.file_name().and_then(|n| n.to_str())) {
+                    if same_dir(hp, home) {
+                        if let Some(slug) = hname.strip_prefix("herd-") {
+                            if valid_inbox_id(slug) {
+                                return LocalInboxConfig {
+                                    id: slug.to_string(),
+                                    root: root.to_path_buf(),
+                                    scope: "herd".to_string(),
+                                };
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let id = explicit_id
+        .map(str::trim)
+        .filter(|s| valid_inbox_id(s))
+        .map(str::to_string)
+        .unwrap_or_else(|| {
+            root.file_name()
+                .and_then(|n| n.to_str())
+                .map(sanitize_inbox_slug)
+                .unwrap_or_else(|| "custom".to_string())
+        });
+    LocalInboxConfig {
+        id,
+        root: root.to_path_buf(),
+        scope: "named".to_string(),
+    }
 }
 
 /// Herdr session name: `[A-Za-z0-9_.-]`, non-empty, <= 128 chars, never starts with `-`.
@@ -112,6 +255,8 @@ struct HerdEnvDef {
     brain_name: Option<String>,
     brain_url: Option<String>,
     brain_required: Option<bool>,
+    inbox_id: Option<String>,
+    inbox_root: Option<String>,
 }
 
 pub(super) fn unquote_env_value(raw: &str) -> String {
@@ -156,6 +301,10 @@ fn parse_herd_env(text: &str) -> HerdEnvDef {
             "BRAIN_NAME" if !val.is_empty() => def.brain_name = Some(val),
             "BRAIN_URL" if is_http_url(&val) => def.brain_url = Some(val),
             "BRAIN_REQUIRED" => def.brain_required = Some(parse_env_bool(&val)),
+            "HERD_INBOX_ID" if valid_inbox_id(&val) => def.inbox_id = Some(val),
+            "HERD_INBOX_ROOT" if !val.is_empty() && !val.chars().any(char::is_control) => {
+                def.inbox_root = Some(val);
+            }
             _ => {}
         }
     }
@@ -186,7 +335,7 @@ fn expand_home_path(raw: &str, home: &Path) -> PathBuf {
     PathBuf::from(trimmed)
 }
 
-fn same_dir(a: &Path, b: &Path) -> bool {
+pub(super) fn same_dir(a: &Path, b: &Path) -> bool {
     if a == b {
         return true;
     }
@@ -317,6 +466,8 @@ fn merge_env(base: Option<&HerdEnvDef>, local: Option<&HerdEnvDef>) -> HerdEnvDe
         brain_name: local.and_then(|d| d.brain_name.clone()).or_else(|| base.and_then(|d| d.brain_name.clone())),
         brain_url: local.and_then(|d| d.brain_url.clone()).or_else(|| base.and_then(|d| d.brain_url.clone())),
         brain_required: local.and_then(|d| d.brain_required).or_else(|| base.and_then(|d| d.brain_required)),
+        inbox_id: local.and_then(|d| d.inbox_id.clone()).or_else(|| base.and_then(|d| d.inbox_id.clone())),
+        inbox_root: local.and_then(|d| d.inbox_root.clone()).or_else(|| base.and_then(|d| d.inbox_root.clone())),
     }
 }
 
@@ -364,9 +515,9 @@ pub(super) fn discover_in(home: &Path) -> Vec<LocalHerdMeta> {
                     })
                 });
 
-            // 2. Also check herd-local `.env` files (`herd.env`, `.herd.env`, `brain.env`).
+            // 2. Also check herd-local `.env` files (`herd.env`, `.herd.env`, `brain.env`, `inbox.env`).
             let mut local_def: Option<HerdEnvDef> = None;
-            for file in ["herd.env", ".herd.env", "brain.env"] {
+            for file in ["herd.env", ".herd.env", "brain.env", "inbox.env"] {
                 let p = home_dir.join(file);
                 if let Ok(text) = std::fs::read_to_string(&p) {
                     let parsed = parse_herd_env(&text);
@@ -395,6 +546,61 @@ pub(super) fn discover_in(home: &Path) -> Vec<LocalHerdMeta> {
                     .find_map(|p| std::fs::read_to_string(p).ok().and_then(|t| parse_mcp_json_brain(&t)))
             };
 
+            // 5. Resolve inbox: explicit HERD_INBOX_ROOT -> HERD_INBOX_ID -> `<herd>/state/inbox`
+            //    -> `<herd>/inbox` (with boxes/ or log.jsonl) -> default shared inbox.
+            let inbox = if let Some(raw_root) = env.inbox_root.as_deref() {
+                if let Some(validated) = safe_under_home(home, raw_root) {
+                    classify_inbox_root(home, &validated, env.inbox_id.as_deref())
+                } else {
+                    LocalInboxConfig {
+                        id: "shared".to_string(),
+                        root: shared_inbox_root(home),
+                        scope: "shared".to_string(),
+                    }
+                }
+            } else if let Some(id) = env.inbox_id.as_deref() {
+                if id == "shared" {
+                    LocalInboxConfig {
+                        id: "shared".to_string(),
+                        root: shared_inbox_root(home),
+                        scope: "shared".to_string(),
+                    }
+                } else if id == slug {
+                    LocalInboxConfig {
+                        id: slug.clone(),
+                        root: home_dir.join("state").join("inbox"),
+                        scope: "herd".to_string(),
+                    }
+                } else {
+                    LocalInboxConfig {
+                        id: id.to_string(),
+                        root: named_inboxes_dir(home).join(id),
+                        scope: "named".to_string(),
+                    }
+                }
+            } else if home_dir.join("state").join("inbox").is_dir() {
+                LocalInboxConfig {
+                    id: slug.clone(),
+                    root: home_dir.join("state").join("inbox"),
+                    scope: "herd".to_string(),
+                }
+            } else if home_dir.join("inbox").is_dir()
+                && (home_dir.join("inbox").join("boxes").is_dir()
+                    || home_dir.join("inbox").join("log.jsonl").is_file())
+            {
+                LocalInboxConfig {
+                    id: slug.clone(),
+                    root: home_dir.join("inbox"),
+                    scope: "herd".to_string(),
+                }
+            } else {
+                LocalInboxConfig {
+                    id: "shared".to_string(),
+                    root: shared_inbox_root(home),
+                    scope: "shared".to_string(),
+                }
+            };
+
             let managed = home
                 .join(".config")
                 .join("herd")
@@ -407,6 +613,7 @@ pub(super) fn discover_in(home: &Path) -> Vec<LocalHerdMeta> {
                 home_dir,
                 session,
                 brain,
+                inbox,
                 managed,
             }
         })
@@ -601,6 +808,11 @@ fn read_one_herd(meta: &LocalHerdMeta, herdr_bin: Option<&Path>, local_only: boo
         error,
         local: true,
         local_managed: meta.managed,
+        inbox: Some(FleetInbox {
+            id: meta.inbox.id.clone(),
+            root: meta.inbox.root.to_string_lossy().into_owned(),
+            scope: meta.inbox.scope.clone(),
+        }),
     }
 }
 
@@ -636,6 +848,11 @@ pub(super) fn read_all_local(local_only: bool) -> Vec<(LocalHerdMeta, FleetSnaps
                     error: Some("local herd read failed".to_string()),
                     local: true,
                     local_managed: m.managed,
+                    inbox: Some(FleetInbox {
+                        id: m.inbox.id.clone(),
+                        root: m.inbox.root.to_string_lossy().into_owned(),
+                        scope: m.inbox.scope.clone(),
+                    }),
                 })
             })
             .collect()
@@ -986,6 +1203,11 @@ mod tests {
                 home_dir: PathBuf::from(format!("/tmp/herd-{slug}")),
                 session: format!("Herd-{slug}"),
                 brain: None,
+                inbox: LocalInboxConfig {
+                    id: "shared".into(),
+                    root: PathBuf::from("/tmp/.local/share/herd/inbox"),
+                    scope: "shared".into(),
+                },
                 managed: false,
             };
             let snap = FleetSnapshot {
@@ -1102,6 +1324,11 @@ mod tests {
                 url: "https://brain.example.com/mcp".into(),
                 required: true,
             }),
+            inbox: LocalInboxConfig {
+                id: "shared".into(),
+                root: PathBuf::from("/nonexistent/.local/share/herd/inbox"),
+                scope: "shared".into(),
+            },
             managed: true,
         };
         let snap = read_one_herd(&remote_meta, None, true);
@@ -1118,6 +1345,11 @@ mod tests {
                 url: "http://127.0.0.1:1/mcp".into(),
                 required: false,
             }),
+            inbox: LocalInboxConfig {
+                id: "lab".into(),
+                root: PathBuf::from("/nonexistent/herd-lab/state/inbox"),
+                scope: "herd".into(),
+            },
             managed: false,
         };
         let snap_local = read_one_herd(&local_meta, None, true);
@@ -1125,6 +1357,48 @@ mod tests {
             snap_local.brain.as_ref().map(|b| b.name.as_str()),
             Some("local-brain")
         );
+        assert_eq!(snap_local.inbox.as_ref().map(|i| (i.id.as_str(), i.scope.as_str())), Some(("lab", "herd")));
+    }
+
+    #[test]
+    fn discovers_per_herd_named_and_explicit_inboxes() {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path();
+
+        std::fs::create_dir_all(home.join("herd-main")).unwrap();
+        std::fs::create_dir_all(home.join("herd-flutter/state/inbox/boxes")).unwrap();
+        std::fs::create_dir_all(home.join("herd-alpha/inbox")).unwrap();
+        std::fs::write(home.join("herd-alpha/inbox/log.jsonl"), "").unwrap();
+        std::fs::create_dir_all(home.join("herd-beta")).unwrap();
+        std::fs::write(home.join("herd-beta/.herd.env"), "HERD_INBOX_ID=client-x\n").unwrap();
+        std::fs::create_dir_all(home.join("herd-gamma/state/inbox")).unwrap();
+        std::fs::write(
+            home.join("herd-gamma/inbox.env"),
+            "HERD_INBOX_ROOT=~/.local/share/herd/inboxes/shared-team\n",
+        )
+        .unwrap();
+        std::fs::create_dir_all(home.join("herd-escape")).unwrap();
+        std::fs::write(home.join("herd-escape/.herd.env"), "HERD_INBOX_ROOT=../../etc\n").unwrap();
+
+        let found = discover_in(home);
+        let by_slug: HashMap<&str, &LocalInboxConfig> = found.iter().map(|m| (m.slug.as_str(), &m.inbox)).collect();
+
+        assert_eq!(by_slug["main"].id, "shared");
+        assert_eq!(by_slug["main"].scope, "shared");
+        assert_eq!(by_slug["flutter"].id, "flutter");
+        assert_eq!(by_slug["flutter"].scope, "herd");
+        assert_eq!(by_slug["flutter"].root, home.join("herd-flutter/state/inbox"));
+        assert_eq!(by_slug["alpha"].id, "alpha");
+        assert_eq!(by_slug["alpha"].scope, "herd");
+        assert_eq!(by_slug["alpha"].root, home.join("herd-alpha/inbox"));
+        assert_eq!(by_slug["beta"].id, "client-x");
+        assert_eq!(by_slug["beta"].scope, "named");
+        assert_eq!(by_slug["beta"].root, named_inboxes_dir(home).join("client-x"));
+        assert_eq!(by_slug["gamma"].id, "shared-team");
+        assert_eq!(by_slug["gamma"].scope, "named");
+        assert_eq!(by_slug["gamma"].root, named_inboxes_dir(home).join("shared-team"));
+        assert_eq!(by_slug["escape"].id, "shared");
+        assert_eq!(by_slug["escape"].scope, "shared");
     }
 
     /// Live discovery against real `$HOME/herd-*` on this Mac:

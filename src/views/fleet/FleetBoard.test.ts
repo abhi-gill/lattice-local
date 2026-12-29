@@ -15,6 +15,8 @@ const h = vi.hoisted(() => ({
   localHerdConfigGet: vi.fn(),
   localHerdAction: vi.fn(),
   localHerdBrainSet: vi.fn(),
+  localHerdInboxRead: vi.fn(),
+  localHerdInboxSet: vi.fn(),
   listBrains: vi.fn(),
 }));
 vi.mock("../../ipc/fleet", async (orig) => ({
@@ -28,6 +30,8 @@ vi.mock("../../ipc/fleet", async (orig) => ({
   localHerdConfigGet: h.localHerdConfigGet,
   localHerdAction: h.localHerdAction,
   localHerdBrainSet: h.localHerdBrainSet,
+  localHerdInboxRead: h.localHerdInboxRead,
+  localHerdInboxSet: h.localHerdInboxSet,
 }));
 vi.mock("../../ipc/brain", async (orig) => ({
   ...(await orig<typeof import("../../ipc/brain")>()),
@@ -119,6 +123,31 @@ beforeEach(() => {
     brainUrl: "http://127.0.0.1:8080/mcp",
     required: false,
     envPath: "/Users/test/.config/herd/herds/main.env",
+  });
+  h.localHerdInboxRead.mockReset().mockResolvedValue({
+    activeInboxId: "all",
+    inboxes: [
+      { id: "shared", root: "/Users/test/.local/share/herd/inbox", scope: "shared", exists: true, herds: ["main"], messageCount: 1, unreadCount: 0, openQuestionsCount: 0 },
+      { id: "flutter", root: "/Users/test/herd-flutter/state/inbox", scope: "herd", exists: true, herds: ["flutter"], messageCount: 2, unreadCount: 1, openQuestionsCount: 0 },
+    ],
+    inboxRoot: "2 inboxes",
+    exists: true,
+    hasLocalHerds: true,
+    localHerds: ["main", "flutter"],
+    boxes: [],
+    messages: [],
+    totalMessages: 3,
+    truncated: false,
+    ticks: [],
+    readAtMs: Date.now(),
+  });
+  h.localHerdInboxSet.mockReset().mockResolvedValue({
+    fleet: "main",
+    inboxId: "client-alpha",
+    inboxRoot: "/Users/test/.local/share/herd/inboxes/client-alpha",
+    scope: "named",
+    envPath: "/Users/test/.config/herd/herds/main.env",
+    note: null,
   });
   h.listBrains.mockReset().mockResolvedValue([]);
 });
@@ -291,7 +320,73 @@ describe("Fleets view rows", () => {
     const localBtn = document.querySelector<HTMLButtonElement>('[data-testid="open-inbox-main"]')!;
     expect(localBtn).not.toBeNull();
     localBtn.click();
-    expect(onOpenInbox).toHaveBeenCalledWith("main");
+    expect(onOpenInbox).toHaveBeenCalledWith("main", null);
+  });
+
+  it("displays each local herd's inbox ID, jumps to that inbox, and switches to a named or dedicated inbox", async () => {
+    const onOpenInbox = vi.fn();
+    h.fleetCached.mockResolvedValue({
+      ...structuredClone(FIXTURE),
+      fleets: [
+        {
+          name: "flutter",
+          session: "Herd-flutter",
+          serviceActive: true,
+          local: true,
+          localManaged: false,
+          brain: null,
+          inbox: { id: "flutter", root: "/Users/test/herd-flutter/state/inbox", scope: "herd" },
+          agents: [],
+          error: null,
+        },
+        {
+          name: "main",
+          session: "Herd-main",
+          serviceActive: true,
+          local: true,
+          localManaged: true,
+          brain: null,
+          inbox: { id: "shared", root: "/Users/test/.local/share/herd/inbox", scope: "shared" },
+          agents: [],
+          error: null,
+        },
+      ],
+    });
+    app = mount(FleetBoard, { target: document.body, props: { onOpenInbox } });
+    await settle();
+
+    const rows = Array.from(document.querySelectorAll<HTMLElement>(".fcc-row"));
+    expect(rows).toHaveLength(2);
+    for (const row of rows) expect(row.children.length).toBe(3);
+
+    const flutterBadge = document.querySelector<HTMLButtonElement>('[data-testid="fleet-inbox-id-flutter"]')!;
+    expect(flutterBadge.textContent?.trim()).toBe("flutter");
+    expect(flutterBadge.classList.contains("local")).toBe(true);
+    flutterBadge.click();
+    expect(onOpenInbox).toHaveBeenCalledWith("flutter", "flutter");
+
+    document.querySelector<HTMLButtonElement>('[data-testid="switch-inbox-main"]')!.click();
+    await settle();
+    const sel = document.querySelector<HTMLSelectElement>('[data-testid="switch-inbox-select-main"]')!;
+    expect(sel.textContent).toContain("shared (default)");
+    expect(sel.textContent).toContain("flutter (herd)");
+    sel.value = "__custom__";
+    sel.dispatchEvent(new Event("change", { bubbles: true }));
+    flushSync();
+
+    const input = document.querySelector<HTMLInputElement>('[data-testid="switch-inbox-id-main"]')!;
+    input.value = "client-alpha";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    flushSync();
+
+    document.querySelector<HTMLButtonElement>('[data-testid="switch-inbox-save-main"]')!.click();
+    await settle();
+    expect(h.localHerdInboxSet).toHaveBeenCalledWith({
+      fleet: "main",
+      inboxId: "client-alpha",
+      mode: "named",
+    });
+    expect(document.querySelector('[data-testid="switch-inbox-msg-main"]')?.textContent).toContain("inbox → client-alpha");
   });
 
   it("renders per-herd Switch button on local herds and saves local/remote brain switches", async () => {

@@ -11,6 +11,7 @@ export type InboxStateFilter = "all" | "new" | "cur" | "done" | "unanswered";
 export interface InboxMessageFilter {
   herd: string;
   address: string | null;
+  addressInboxId?: string | null;
   direction: InboxDirection;
   kind: string;
   state: InboxStateFilter;
@@ -18,6 +19,7 @@ export interface InboxMessageFilter {
 }
 
 export interface InboxThreadSummary {
+  inboxId: string;
   threadId: string;
   subject: string;
   messages: InboxMessage[];
@@ -92,6 +94,7 @@ export function filterMessages(messages: InboxMessage[], f: InboxMessageFilter):
   return messages.filter((m) => {
     if (!messageMatchesHerd(m, f.herd)) return false;
     if (f.address) {
+      if (f.addressInboxId && (m.inboxId ?? "") !== f.addressInboxId) return false;
       const isFrom = m.from === f.address;
       const isTo = m.to.includes(f.address);
       if (f.direction === "sent" && !isFrom) return false;
@@ -108,16 +111,17 @@ export function filterMessages(messages: InboxMessage[], f: InboxMessageFilter):
   });
 }
 
-/** Group messages by `thread`, preserving chronological order within each thread and sorting threads newest-first. */
+/** Group messages by `(inboxId, thread)`, preserving chronological order within each thread and sorting threads newest-first. */
 export function groupThreads(messages: InboxMessage[]): InboxThreadSummary[] {
   const byThread = new Map<string, InboxMessage[]>();
   for (const m of messages) {
-    const arr = byThread.get(m.thread);
+    const key = `${m.inboxId ?? ""}:${m.thread}`;
+    const arr = byThread.get(key);
     if (arr) arr.push(m);
-    else byThread.set(m.thread, [m]);
+    else byThread.set(key, [m]);
   }
   const summaries: InboxThreadSummary[] = [];
-  for (const [threadId, msgs] of byThread.entries()) {
+  for (const msgs of byThread.values()) {
     const sorted = [...msgs].sort((a, b) => a.createdSec - b.createdSec || a.id.localeCompare(b.id));
     const latest = sorted[sorted.length - 1];
     const participantsSet = new Set<string>();
@@ -130,7 +134,8 @@ export function groupThreads(messages: InboxMessage[]): InboxThreadSummary[] {
       if (Object.values(m.recipientStates).includes("new")) hasUnread = true;
     }
     summaries.push({
-      threadId,
+      inboxId: sorted[0].inboxId ?? "",
+      threadId: sorted[0].thread,
       subject: sorted[0].subject,
       messages: sorted,
       latest,
@@ -144,10 +149,18 @@ export function groupThreads(messages: InboxMessage[]): InboxThreadSummary[] {
   return summaries;
 }
 
-/** Filter `herd-inbox tick` delivery log events by herd and/or selected role address. */
-export function filterTicks(ticks: InboxTickEvent[], herd: string, address: string | null): InboxTickEvent[] {
+/** Filter `herd-inbox tick` delivery log events by herd and/or selected role address (+ optional inboxId). */
+export function filterTicks(
+  ticks: InboxTickEvent[],
+  herd: string,
+  address: string | null,
+  addressInboxId?: string | null,
+): InboxTickEvent[] {
   return ticks.filter((t) => {
-    if (address && t.address !== address) return false;
+    if (address) {
+      if (t.address !== address) return false;
+      if (addressInboxId && (t.inboxId ?? "") !== addressInboxId) return false;
+    }
     if (herd && herd !== "all" && t.address && t.address !== "operator" && addressHerd(t.address) !== herd) {
       return false;
     }

@@ -61,6 +61,16 @@ pub struct FleetBrain {
     pub mcp_connected: Option<bool>,
 }
 
+/// The local inbox a herd reads/writes (`shared`, per-herd `<herd>/state/inbox`, or named).
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct FleetInbox {
+    pub id: String,
+    pub root: String,
+    /// `shared` | `herd` | `named`
+    pub scope: String,
+}
+
 /// A live snapshot of one local herd.
 #[derive(Debug, Clone, Serialize, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
@@ -75,6 +85,8 @@ pub struct FleetSnapshot {
     pub local: bool,
     #[serde(default)]
     pub local_managed: bool,
+    #[serde(default)]
+    pub inbox: Option<FleetInbox>,
 }
 
 /// Cached bridge state exposed to the UI.
@@ -767,6 +779,7 @@ pub async fn local_herd_action(
 
 #[tauri::command]
 pub async fn local_herd_inbox_read(
+    inbox_id: Option<String>,
     secrets: State<'_, crate::state::SecretsState>,
 ) -> Result<inbox::LocalHerdInboxSnapshot, AppError> {
     let _busy = crate::dock_icon::busy();
@@ -774,7 +787,45 @@ pub async fn local_herd_inbox_read(
         .map(std::path::PathBuf::from)
         .map_err(|_| AppError::Invalid("HOME"))?;
     let registry = secrets.registry.clone();
-    run_blocking(move || inbox::read_inbox_in(&home, |s| redact::scrub(s, &registry))).await?
+    run_blocking(move || {
+        inbox::read_inbox_in(&home, inbox_id.as_deref(), |s| redact::scrub(s, &registry))
+    })
+    .await?
+}
+
+#[tauri::command]
+pub async fn local_herd_inbox_set(
+    input: provision::SetLocalHerdInboxInput,
+    bridge: State<'_, FleetBridge>,
+) -> Result<provision::SetLocalHerdInboxResult, AppError> {
+    if !valid_name(&input.fleet) {
+        return Err(AppError::Invalid("fleet name"));
+    }
+    let meta = bridge
+        .local_meta_of(&input.fleet)
+        .ok_or(AppError::Invalid("unknown local fleet"))?;
+    let _busy = crate::dock_icon::busy();
+    let home = std::env::var("HOME")
+        .map(std::path::PathBuf::from)
+        .map_err(|_| AppError::Invalid("HOME"))?;
+    let inner = Arc::clone(&bridge.0);
+    let slug = meta.slug;
+    let home_dir = meta.home_dir;
+    let res = run_blocking(move || {
+        let _guard = inner.provision_lock.lock().unwrap_or_else(|p| p.into_inner());
+        provision::set_herd_inbox_in(
+            &home,
+            &input.fleet,
+            &slug,
+            &home_dir,
+            &input.inbox_id,
+            input.mode.as_deref(),
+        )
+    })
+    .await??;
+    bridge.0.manual.store(true, Ordering::Relaxed);
+    bridge.nudge();
+    Ok(res)
 }
 
 #[tauri::command]
@@ -869,6 +920,7 @@ mod tests {
             service_active: true,
             local: true,
             local_managed: true,
+            inbox: None,
             brain: Some(FleetBrain {
                 name: "local-brain".into(),
                 url: "http://127.0.0.1:8080/mcp".into(),

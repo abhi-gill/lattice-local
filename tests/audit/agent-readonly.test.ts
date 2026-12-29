@@ -128,7 +128,9 @@ function walk(dir: string, out: string[]): void {
 //   local_herd_brain_set — updates BRAIN_NAME / BRAIN_URL / BRAIN_REQUIRED for a local herd (local or remote brain).
 // Re-pinned for local-first standalone release: replaced SSH-only fleet_host_set with local_herd_config_set
 // (validates and persists the user's fleet-config git repo URL and under-$HOME checkout path; = 115 lines).
-const COMMANDS_LIST_SHA256 = "ff053ca53eb089eb513ad00a266ec7a7731b4a36631124c64c7c26525e990ffe";
+// Re-pinned for multi-inbox switching: +1 command, registered in all three ACL places (+ dist-isolation), non-secret:
+//   local_herd_inbox_set — switches a local herd's inbox (`shared`, per-herd `<herd>/state/inbox`, or named; = 116 lines).
+const COMMANDS_LIST_SHA256 = "c4e520a3b772e7af8296a692f7991020008c65b3088f6ad82665f671a24fc180";
 
 describe("agent read-only audit", () => {
   it("src/agent contains no write APIs or HTML/eval/dynamic-import sinks", () => {
