@@ -47,7 +47,7 @@ plugin_boundary_tests() {
 }
 
 PLUGIN_SPECS=(e2e/plugins-real.spec.ts e2e/plugins-adversarial.spec.ts e2e/plugins-grants.spec.ts e2e/plugins-kill.spec.ts)
-COMPAT_JSON="$ROOT/.planning/phases/05-plugin-compat-layer-last/compat-expectations.json"
+COMPAT_JSON="$ROOT/src/plugin-host/fixtures/compat-expectations.json"
 TAURI_CONF="$ROOT/src-tauri/tauri.conf.json"
 
 # ── CSP + scheme + per-plugin status assertions (counts-only; no bytes) ──────────────────────────

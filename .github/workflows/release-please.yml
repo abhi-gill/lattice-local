@@ -10,7 +10,7 @@ name: release-please
 # GITHUB_TOKEN may trigger, so the step below runs `gh workflow run release.yml --ref <tag>`. No PAT, no App token, no new secret.
 # The same guard means ci does not run on the release PR by itself, so the PR's branch gets a workflow_dispatch of ci.yml.
 #
-# One repository setting is needed once, by Abhi (not a secret): Settings > Actions > General > Workflow permissions >
+# One repository setting is needed once, by the repository owner (not a secret): Settings > Actions > General > Workflow permissions >
 # "Allow GitHub Actions to create and approve pull requests". Without it the first step fails with a clear error and nothing is created.
 on:
   push:

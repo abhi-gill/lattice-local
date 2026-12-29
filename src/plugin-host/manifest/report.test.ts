@@ -30,7 +30,7 @@ const EXPECTATIONS: CompatExpectations = JSON.parse(
   readFileSync(
     resolve(
       process.cwd(),
-      ".planning/phases/05-plugin-compat-layer-last/compat-expectations.json",
+      "src/plugin-host/fixtures/compat-expectations.json",
     ),
     "utf8",
   ),
