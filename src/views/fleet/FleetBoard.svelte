@@ -16,8 +16,11 @@
     fleetOpenInWarp,
     localHerdAction,
     localHerdBrainSet,
+    localHerdInboxRead,
+    localHerdInboxSet,
     type FleetSnapshot,
     type FleetState,
+    type InboxDescriptor,
     type LocalHerdAction,
   } from "../../ipc/fleet";
   import { listBrains } from "../../ipc/brain";
@@ -29,7 +32,7 @@
     onOpenInbox = null,
   }: {
     onOpenBrain?: ((endpoint: string) => void) | null;
-    onOpenInbox?: ((herd: string) => void) | null;
+    onOpenInbox?: ((herd: string, inboxId?: string | null) => void) | null;
   } = $props();
 
   const POLL_MS = 2000;
@@ -338,6 +341,106 @@
     }
   }
 
+  // Local herd inbox switcher (shared, dedicated per-herd, or named inbox).
+  interface InboxOption {
+    id: string;
+    scope: string;
+    mode: "shared" | "herd" | "named";
+    label: string;
+  }
+  let knownInboxes = $state<InboxDescriptor[]>([]);
+  let switchInboxFleet = $state<string | null>(null);
+  let switchInboxPreset = $state("shared");
+  let switchInboxCustomId = $state("");
+  let switchInboxSaving = $state(false);
+  let switchInboxErr = $state<string | null>(null);
+  let inboxSwitchMsg = $state<Record<string, string>>({});
+
+  function inboxOptionsFor(f: FleetSnapshot): InboxOption[] {
+    const byId: Record<string, InboxOption> = {
+      shared: { id: "shared", scope: "shared", mode: "shared", label: "shared (default)" },
+    };
+    for (const ib of knownInboxes) {
+      if (!ib.id || byId[ib.id]) continue;
+      const mode: "shared" | "herd" | "named" =
+        ib.scope === "shared" ? "shared" : ib.scope === "herd" ? "herd" : "named";
+      byId[ib.id] = { id: ib.id, scope: ib.scope, mode, label: `${ib.id} (${ib.scope})` };
+    }
+    for (const fl of st?.fleets ?? []) {
+      const ib = fl.inbox;
+      if (!ib?.id || byId[ib.id]) continue;
+      const mode: "shared" | "herd" | "named" =
+        ib.scope === "shared" ? "shared" : ib.scope === "herd" ? "herd" : "named";
+      byId[ib.id] = { id: ib.id, scope: ib.scope, mode, label: `${ib.id} (${ib.scope})` };
+    }
+    const dedicatedKey = f.name;
+    if (!byId[dedicatedKey]) {
+      byId[dedicatedKey] = {
+        id: dedicatedKey,
+        scope: "herd",
+        mode: "herd",
+        label: `Dedicated for ${f.name} (${f.name})`,
+      };
+    }
+    return Object.values(byId).sort((a, b) => {
+      if (a.id === "shared") return -1;
+      if (b.id === "shared") return 1;
+      return a.id.localeCompare(b.id);
+    });
+  }
+
+  async function openInboxSwitch(f: FleetSnapshot): Promise<void> {
+    if (switchInboxFleet === f.name) {
+      switchInboxFleet = null;
+      switchInboxErr = null;
+      return;
+    }
+    switchInboxFleet = f.name;
+    switchInboxErr = null;
+    const snap = await localHerdInboxRead().catch(() => null);
+    knownInboxes = snap?.inboxes ?? [];
+    const curId = f.inbox?.id ?? "shared";
+    const opts = inboxOptionsFor(f);
+    if (opts.some((o) => o.id === curId)) {
+      switchInboxPreset = curId;
+      switchInboxCustomId = "";
+    } else {
+      switchInboxPreset = "__custom__";
+      switchInboxCustomId = curId;
+    }
+  }
+
+  async function saveInboxSwitch(f: FleetSnapshot): Promise<void> {
+    let inboxId: string;
+    let mode: "shared" | "herd" | "named" | null;
+    if (switchInboxPreset === "__custom__") {
+      inboxId = switchInboxCustomId.trim().toLowerCase();
+      mode = inboxId === "shared" ? "shared" : "named";
+    } else {
+      const picked = inboxOptionsFor(f).find((o) => o.id === switchInboxPreset);
+      inboxId = picked ? picked.id : switchInboxPreset;
+      mode = picked ? picked.mode : null;
+    }
+    if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(inboxId)) {
+      switchInboxErr = "Inbox ID must use lowercase letters, digits, and dashes.";
+      return;
+    }
+    switchInboxSaving = true;
+    switchInboxErr = null;
+    try {
+      const res = await localHerdInboxSet({ fleet: f.name, inboxId, mode });
+      switchInboxFleet = null;
+      inboxSwitchMsg[f.name] = res.note
+        ? `inbox → ${res.inboxId} (custom bin/herd-inbox detected)`
+        : `inbox → ${res.inboxId}`;
+      void refreshNow();
+    } catch (e) {
+      switchInboxErr = String(e);
+    } finally {
+      switchInboxSaving = false;
+    }
+  }
+
   let warpMsg = $state<string | null>(null);
   let warpOpening = $state(false);
 
@@ -355,6 +458,7 @@
         Object.values(herdOpening).some(Boolean) ||
         Object.values(localActionBusy).some(Boolean) ||
         switchSaving ||
+        switchInboxSaving ||
         drillLoading ||
         warpOpening),
   );
@@ -432,6 +536,79 @@
             {#if f.local}<span class="badge local" title="Local herd on this machine" data-testid="local-fleet-{f.name}">local</span>{/if}
           </div>
           {#if f.session}<div class="fcc-meta">session {f.session}</div>{/if}
+          {#if f.local}
+            {@const ibId = f.inbox?.id ?? "shared"}
+            {@const ibScope = f.inbox?.scope ?? "shared"}
+            <div class="fcc-inbox-line" data-testid="fleet-inbox-{f.name}">
+              <span class="fcc-meta">inbox</span>
+              {#if onOpenInbox}
+                <button
+                  type="button"
+                  class="badge inbox-id"
+                  class:local={ibScope !== "shared"}
+                  onclick={() => onOpenInbox?.(f.name, ibId)}
+                  title={f.inbox?.root ?? "Default shared inbox"}
+                  data-testid="fleet-inbox-id-{f.name}"
+                >{ibId}</button>
+              {:else}
+                <span
+                  class="badge inbox-id"
+                  class:local={ibScope !== "shared"}
+                  title={f.inbox?.root ?? "Default shared inbox"}
+                  data-testid="fleet-inbox-id-{f.name}"
+                >{ibId}</span>
+              {/if}
+              <button
+                type="button"
+                class="fcc-mini-btn"
+                onclick={() => void openInboxSwitch(f)}
+                aria-expanded={switchInboxFleet === f.name}
+                title="Switch inbox for this local herd"
+                data-testid="switch-inbox-{f.name}"
+              >{switchInboxFleet === f.name ? "Cancel" : "Switch"}</button>
+            </div>
+            {#if inboxSwitchMsg[f.name]}
+              <div class="fcc-meta fcc-herd-msg" data-testid="switch-inbox-msg-{f.name}">{inboxSwitchMsg[f.name]}</div>
+            {/if}
+            {#if switchInboxFleet === f.name}
+              <div class="fcc-brain-editor" data-testid="switch-inbox-editor-{f.name}">
+                <select
+                  class="fcc-select"
+                  bind:value={switchInboxPreset}
+                  aria-label="Select inbox"
+                  data-testid="switch-inbox-select-{f.name}"
+                >
+                  {#each inboxOptionsFor(f) as opt (opt.id)}
+                    <option value={opt.id}>{opt.label}</option>
+                  {/each}
+                  <option value="__custom__">New named inbox…</option>
+                </select>
+                {#if switchInboxPreset === "__custom__"}
+                  <input
+                    type="text"
+                    class="fcc-input"
+                    bind:value={switchInboxCustomId}
+                    placeholder="e.g. client-alpha"
+                    autocomplete="off"
+                    spellcheck="false"
+                    data-testid="switch-inbox-id-{f.name}"
+                  />
+                {/if}
+                {#if switchInboxErr}
+                  <div class="fcc-meta err fcc-herd-msg" data-testid="switch-inbox-err-{f.name}">{switchInboxErr}</div>
+                {/if}
+                <div class="fcc-brain-editor-actions">
+                  <button
+                    type="button"
+                    class="fcc-btn"
+                    disabled={switchInboxSaving}
+                    onclick={() => void saveInboxSwitch(f)}
+                    data-testid="switch-inbox-save-{f.name}"
+                  >{switchInboxSaving ? "Saving…" : "Save"}</button>
+                </div>
+              </div>
+            {/if}
+          {/if}
           <div class="fcc-state">
             {#if f.serviceActive}running{:else}<span class="err">server down</span>{/if}
           </div>
@@ -451,7 +628,7 @@
                 <button
                   type="button"
                   class="fcc-btn"
-                  onclick={() => onOpenInbox?.(f.name)}
+                  onclick={() => onOpenInbox?.(f.name, f.inbox?.id ?? null)}
                   title="Open read-only Herd Inbox for this local herd"
                   data-testid="open-inbox-{f.name}"
                 >Inbox</button>
@@ -866,6 +1043,27 @@
   }
   .badge.local {
     color: var(--accent);
+  }
+  .fcc-inbox-line {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-top: 1px;
+  }
+  .badge.inbox-id {
+    font-family: var(--font-mono);
+    background: none;
+    color: var(--fg-dim);
+    cursor: pointer;
+    line-height: 1.4;
+  }
+  .badge.inbox-id.local {
+    color: var(--accent);
+  }
+  .badge.inbox-id:hover {
+    color: var(--fg);
+    border-color: var(--accent);
   }
   .badge.ok {
     color: #3aa76d;

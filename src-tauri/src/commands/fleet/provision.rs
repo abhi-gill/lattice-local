@@ -9,7 +9,11 @@
 //! - Never reads `~/.config/herd/brain.token` or logs/echoes credentials; captured command output
 //!   is scrubbed through Lattice's `redact::Registry` and bounded to 4 KiB.
 
-use super::local::{augmented_path, resolve_binary, run_with_timeout, unquote_env_value, valid_session};
+use super::inbox::discover_inboxes_in;
+use super::local::{
+    augmented_path, named_inboxes_dir, resolve_binary, run_with_timeout, shared_inbox_root,
+    unquote_env_value, valid_inbox_id, valid_session,
+};
 use crate::error::AppError;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap};
@@ -169,6 +173,28 @@ pub struct SetLocalHerdBrainResult {
     pub brain_url: String,
     pub required: bool,
     pub env_path: String,
+}
+
+/// Input payload to switch a local herd's configured inbox (`shared`, `herd`, or `named`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SetLocalHerdInboxInput {
+    pub fleet: String,
+    pub inbox_id: String,
+    /// Optional explicit scope mode: `shared` | `herd` | `named`.
+    pub mode: Option<String>,
+}
+
+/// Outcome of switching a local herd's inbox.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SetLocalHerdInboxResult {
+    pub fleet: String,
+    pub inbox_id: String,
+    pub inbox_root: String,
+    pub scope: String,
+    pub env_path: String,
+    pub note: Option<String>,
 }
 
 /// Valid herd slug matching `provision-local.sh`: `[a-z0-9][a-z0-9-]{0,47}`.
@@ -878,6 +904,160 @@ pub(super) fn set_herd_brain_in(
     })
 }
 
+/// Update (or create) `HERD_INBOX_ID` and `HERD_INBOX_ROOT` in an `.env` file atomically
+/// (mode `0600` on unix), preserving all other keys.
+pub(super) fn rewrite_env_inbox(env_path: &Path, inbox_id: &str, inbox_root: &str) -> Result<(), AppError> {
+    if let Some(parent) = env_path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let existing = match std::fs::read_to_string(env_path) {
+        Ok(s) => s,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(AppError::Io(e)),
+    };
+
+    let mut saw_id = false;
+    let mut saw_root = false;
+    let mut lines: Vec<String> = existing
+        .lines()
+        .map(|raw| {
+            let t = raw.trim_start();
+            if t.starts_with("HERD_INBOX_ID=") {
+                saw_id = true;
+                format!("HERD_INBOX_ID={inbox_id}")
+            } else if t.starts_with("HERD_INBOX_ROOT=") {
+                saw_root = true;
+                format!("HERD_INBOX_ROOT=\"{inbox_root}\"")
+            } else {
+                raw.to_string()
+            }
+        })
+        .collect();
+
+    if !saw_id {
+        lines.push(format!("HERD_INBOX_ID={inbox_id}"));
+    }
+    if !saw_root {
+        lines.push(format!("HERD_INBOX_ROOT=\"{inbox_root}\""));
+    }
+
+    let mut content = lines.join("\n");
+    content.push('\n');
+
+    vault_fs::atomic_write(env_path, content.as_bytes()).map_err(AppError::from)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(env_path, std::fs::Permissions::from_mode(0o600))?;
+    }
+    Ok(())
+}
+
+/// Check whether a herd-local env file already declares any `HERD_INBOX_*` override key.
+fn has_inbox_override_key(text: &str) -> bool {
+    text.lines().any(|raw| {
+        let t = raw.trim_start();
+        let t = t.strip_prefix("export ").map(str::trim_start).unwrap_or(t);
+        t.starts_with("HERD_INBOX_ID=") || t.starts_with("HERD_INBOX_ROOT=")
+    })
+}
+
+/// Switch a local herd's inbox (`shared`, dedicated per-herd `<home_dir>/state/inbox`, or named).
+pub(super) fn set_herd_inbox_in(
+    home: &Path,
+    fleet: &str,
+    slug: &str,
+    home_dir: &Path,
+    raw_inbox_id: &str,
+    mode: Option<&str>,
+) -> Result<SetLocalHerdInboxResult, AppError> {
+    let inbox_id = raw_inbox_id.trim();
+    if !valid_inbox_id(inbox_id) {
+        return Err(AppError::Invalid("inbox id (lowercase letters, digits, dashes)"));
+    }
+    let clean_mode = match mode.map(str::trim).filter(|s| !s.is_empty()) {
+        None => None,
+        Some("shared") => Some("shared"),
+        Some("herd") => Some("herd"),
+        Some("named") => Some("named"),
+        Some(_) => return Err(AppError::Invalid("inbox mode")),
+    };
+
+    let (target_id, target_root, scope) = if clean_mode == Some("shared") || (clean_mode.is_none() && inbox_id == "shared") {
+        ("shared".to_string(), shared_inbox_root(home), "shared".to_string())
+    } else if clean_mode == Some("herd") {
+        (slug.to_string(), home_dir.join("state").join("inbox"), "herd".to_string())
+    } else if let Some(found) = discover_inboxes_in(home).into_iter().find(|ib| ib.id == inbox_id) {
+        (found.id, found.root, found.scope)
+    } else if inbox_id == slug {
+        (slug.to_string(), home_dir.join("state").join("inbox"), "herd".to_string())
+    } else {
+        (inbox_id.to_string(), named_inboxes_dir(home).join(inbox_id), "named".to_string())
+    };
+
+    if scope != "shared" {
+        let boxes_dir = target_root.join("boxes");
+        std::fs::create_dir_all(&boxes_dir)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(&target_root, std::fs::Permissions::from_mode(0o700));
+            let _ = std::fs::set_permissions(&boxes_dir, std::fs::Permissions::from_mode(0o700));
+        }
+    }
+
+    let root_str = target_root.to_string_lossy().into_owned();
+    let managed_env = home
+        .join(".config")
+        .join("herd")
+        .join("herds")
+        .join(format!("{slug}.env"));
+
+    let primary_path = if managed_env.is_file() {
+        rewrite_env_inbox(&managed_env, &target_id, &root_str)?;
+        for file in ["herd.env", ".herd.env", "inbox.env"] {
+            let p = home_dir.join(file);
+            if p.is_file() {
+                if let Ok(text) = std::fs::read_to_string(&p) {
+                    if has_inbox_override_key(&text) {
+                        rewrite_env_inbox(&p, &target_id, &root_str)?;
+                    }
+                }
+            }
+        }
+        managed_env
+    } else {
+        let local_env = home_dir.join(".herd.env");
+        rewrite_env_inbox(&local_env, &target_id, &root_str)?;
+        for file in ["herd.env", "inbox.env"] {
+            let p = home_dir.join(file);
+            if p.is_file() {
+                if let Ok(text) = std::fs::read_to_string(&p) {
+                    if has_inbox_override_key(&text) {
+                        rewrite_env_inbox(&p, &target_id, &root_str)?;
+                    }
+                }
+            }
+        }
+        local_env
+    };
+
+    let note = if home_dir.join("bin").join("herd-inbox").exists() {
+        Some("This herd has a custom bin/herd-inbox wrapper; update it or restart agents if it overrides HERD_INBOX_ROOT.".to_string())
+    } else {
+        None
+    };
+
+    Ok(SetLocalHerdInboxResult {
+        fleet: fleet.to_string(),
+        inbox_id: target_id,
+        inbox_root: root_str,
+        scope,
+        env_path: primary_path.to_string_lossy().into_owned(),
+        note,
+    })
+}
+
 /// Normalize a brain URL in the same way `bin/herd-brain set-url` does (`/mcp` suffix), and
 /// validate it against `brain_client::netpolicy::validate_endpoint(..., true)`.
 fn normalize_and_validate_brain_url(raw: &str) -> Result<String, AppError> {
@@ -1497,5 +1677,50 @@ echo "ok team $*"
         assert!(set_herd_brain_in(home, "lab", "lab", &u_dir, "-bad", "http://localhost:8080/mcp", false).is_err());
         assert!(set_herd_brain_in(home, "lab", "lab", &u_dir, "ok", "http://169.254.169.254/latest", false).is_err());
         assert!(set_herd_brain_in(home, "lab", "lab", &u_dir, "ok", "ftp://example.com/mcp", false).is_err());
+    }
+
+    #[test]
+    fn set_herd_inbox_switches_shared_dedicated_named_and_shadowing_overrides() {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path();
+
+        let m_dir = home.join("herd-main");
+        let cfg_dir = home.join(".config/herd/herds");
+        fs::create_dir_all(&m_dir).unwrap();
+        fs::create_dir_all(&cfg_dir).unwrap();
+        let m_env = cfg_dir.join("main.env");
+        fs::write(&m_env, "HERD_FLEET=main\nHERD_INBOX_ID=shared\nHERD_INBOX_ROOT=\"/old\"\n").unwrap();
+        let shadow = m_dir.join("inbox.env");
+        fs::write(&shadow, "HERD_INBOX_ID=shared\nKEEP=1\n").unwrap();
+
+        let r1 = set_herd_inbox_in(home, "main", "main", &m_dir, "main", Some("herd")).unwrap();
+        assert_eq!(r1.inbox_id, "main");
+        assert_eq!(r1.scope, "herd");
+        assert!(m_dir.join("state/inbox/boxes").is_dir());
+        assert!(fs::read_to_string(&m_env).unwrap().contains("HERD_INBOX_ID=main"));
+        assert!(fs::read_to_string(&shadow).unwrap().contains("HERD_INBOX_ID=main"));
+        assert!(fs::read_to_string(&shadow).unwrap().contains("KEEP=1"));
+
+        let r2 = set_herd_inbox_in(home, "main", "main", &m_dir, "client-alpha", Some("named")).unwrap();
+        assert_eq!(r2.inbox_id, "client-alpha");
+        assert_eq!(r2.scope, "named");
+        assert!(named_inboxes_dir(home).join("client-alpha/boxes").is_dir());
+
+        let r3 = set_herd_inbox_in(home, "main", "main", &m_dir, "shared", None).unwrap();
+        assert_eq!(r3.inbox_id, "shared");
+        assert_eq!(r3.scope, "shared");
+        assert_eq!(PathBuf::from(&r3.inbox_root), shared_inbox_root(home));
+
+        let u_dir = home.join("herd-flutter");
+        fs::create_dir_all(u_dir.join("bin")).unwrap();
+        fs::write(u_dir.join("bin/herd-inbox"), "#!/bin/sh\n").unwrap();
+        let r4 = set_herd_inbox_in(home, "flutter", "flutter", &u_dir, "client-alpha", None).unwrap();
+        assert_eq!(r4.inbox_id, "client-alpha");
+        assert_eq!(r4.scope, "named");
+        assert!(r4.note.as_deref().unwrap().contains("bin/herd-inbox"));
+        assert_eq!(PathBuf::from(&r4.env_path), u_dir.join(".herd.env"));
+
+        assert!(set_herd_inbox_in(home, "flutter", "flutter", &u_dir, "../etc", None).is_err());
+        assert!(set_herd_inbox_in(home, "flutter", "flutter", &u_dir, "ok", Some("bogus")).is_err());
     }
 }

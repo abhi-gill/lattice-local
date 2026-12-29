@@ -20,6 +20,13 @@ export interface FleetBrain {
   mcpConnected: boolean | null;
 }
 
+/** The local inbox a herd reads/writes (`shared`, per-herd `<herd>/state/inbox`, or named). */
+export interface FleetInbox {
+  id: string;
+  root: string;
+  scope: "shared" | "herd" | "named" | string;
+}
+
 /** A live snapshot of one fleet. Mirrors `commands::fleet::FleetSnapshot`. */
 export interface FleetSnapshot {
   name: string;
@@ -32,6 +39,8 @@ export interface FleetSnapshot {
   local?: boolean;
   /** True when defined under `~/.config/herd/herds/<slug>.env` (managed via local fleet tools). */
   localManaged?: boolean;
+  /** Resolved inbox metadata for a local herd. */
+  inbox?: FleetInbox | null;
 }
 
 /** The cached bridge state. Mirrors `commands::fleet::FleetState`. */
@@ -178,8 +187,21 @@ export function localHerdAction(name: string, action: LocalHerdAction): Promise<
   return invoke<LocalHerdActionResult>("local_herd_action", { name, action });
 }
 
-/** One message in `~/.local/share/herd/inbox`. Mirrors `commands::fleet::inbox::InboxMessage`. */
+/** Metadata about one discovered inbox root. Mirrors `commands::fleet::inbox::InboxDescriptor`. */
+export interface InboxDescriptor {
+  id: string;
+  root: string;
+  scope: "shared" | "herd" | "named" | string;
+  exists: boolean;
+  herds: string[];
+  messageCount: number;
+  unreadCount: number;
+  openQuestionsCount: number;
+}
+
+/** One message in a local herd inbox. Mirrors `commands::fleet::inbox::InboxMessage`. */
 export interface InboxMessage {
+  inboxId?: string;
   id: string;
   thread: string;
   inReplyTo: string | null;
@@ -197,6 +219,7 @@ export interface InboxMessage {
 
 /** Per-role/address mailbox & sent activity summary. Mirrors `commands::fleet::inbox::InboxBoxSummary`. */
 export interface InboxBoxSummary {
+  inboxId?: string;
   address: string;
   role: string;
   herd: string;
@@ -212,14 +235,17 @@ export interface InboxBoxSummary {
 
 /** One `herd-inbox tick` delivery log entry. Mirrors `commands::fleet::inbox::InboxTickEvent`. */
 export interface InboxTickEvent {
+  inboxId?: string;
   timestamp: string;
   address: string;
   detail: string;
   raw: string;
 }
 
-/** Strictly read-only snapshot of `~/.local/share/herd/inbox`. Mirrors `LocalHerdInboxSnapshot`. */
+/** Strictly read-only snapshot of local herd inbox(es). Mirrors `LocalHerdInboxSnapshot`. */
 export interface LocalHerdInboxSnapshot {
+  activeInboxId?: string;
+  inboxes?: InboxDescriptor[];
   inboxRoot: string;
   exists: boolean;
   hasLocalHerds: boolean;
@@ -232,9 +258,31 @@ export interface LocalHerdInboxSnapshot {
   readAtMs: number;
 }
 
-/** Strictly read-only read of local herd inbox activity (`~/.local/share/herd/inbox`). */
-export function localHerdInboxRead(): Promise<LocalHerdInboxSnapshot> {
-  return invoke<LocalHerdInboxSnapshot>("local_herd_inbox_read");
+/** Strictly read-only read of local herd inbox activity (all discovered inboxes, or one by ID). */
+export function localHerdInboxRead(inboxId?: string | null): Promise<LocalHerdInboxSnapshot> {
+  return invoke<LocalHerdInboxSnapshot>("local_herd_inbox_read", inboxId ? { inboxId } : {});
+}
+
+/** Input payload to switch a local herd's configured inbox (`shared`, `herd`, or `named`). */
+export interface SetLocalHerdInboxInput {
+  fleet: string;
+  inboxId: string;
+  mode?: "shared" | "herd" | "named" | null;
+}
+
+/** Result of switching a local herd's inbox. */
+export interface SetLocalHerdInboxResult {
+  fleet: string;
+  inboxId: string;
+  inboxRoot: string;
+  scope: string;
+  envPath: string;
+  note: string | null;
+}
+
+/** Switch a local herd's inbox (`HERD_INBOX_ID`, `HERD_INBOX_ROOT`). */
+export function localHerdInboxSet(input: SetLocalHerdInboxInput): Promise<SetLocalHerdInboxResult> {
+  return invoke<SetLocalHerdInboxResult>("local_herd_inbox_set", { input });
 }
 
 /** Input payload to switch a local herd's configured brain (local loopback or remote HTTPS). */

@@ -35,6 +35,7 @@
     "local_herd_create",
     "local_herd_action",
     "local_herd_inbox_read",
+    "local_herd_inbox_set",
     "local_herd_brain_set",
     "notifications_get",
     "notifications_server_set",

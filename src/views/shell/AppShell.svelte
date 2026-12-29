@@ -28,8 +28,8 @@
 
   /** Endpoint the Brains view should select (set when jumping from a fleet's brain). */
   let brainFocus = $state<{ endpoint: string; seq: number } | null>(null);
-  /** Herd slug the Herd Inbox view should focus (set when jumping from a local herd card). */
-  let inboxFocus = $state<{ herd: string; seq: number } | null>(null);
+  /** Herd slug & optional inbox ID the Herd Inbox view should focus (set when jumping from a local herd card). */
+  let inboxFocus = $state<{ herd: string; inboxId?: string | null; seq: number } | null>(null);
 
   function show(t: Tab): void {
     tab = t;
@@ -45,8 +45,8 @@
     show("brains");
   }
 
-  function openInbox(herd: string): void {
-    inboxFocus = { herd, seq: (inboxFocus?.seq ?? 0) + 1 };
+  function openInbox(herd: string, inboxId?: string | null): void {
+    inboxFocus = { herd, inboxId: inboxId ?? null, seq: (inboxFocus?.seq ?? 0) + 1 };
     show("inbox");
   }
 

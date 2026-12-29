@@ -1,7 +1,7 @@
 <script lang="ts">
   // Strictly read-only Herd Inbox viewer: displays every message each role sent, per-box states
   // (unread / open / done / unanswered questions), full thread conversations, and herd-inbox tick
-  // delivery activity under ~/.local/share/herd/inbox for local herds.
+  // delivery activity across shared, per-herd (e.g. ~/herd-flutter/state/inbox), and named inboxes.
   import { onDestroy, untrack } from "svelte";
   import { uiBusy } from "../shell/ui-busy.svelte";
   import {
@@ -31,7 +31,7 @@
     focus = null,
   }: {
     active?: boolean;
-    focus?: { herd: string; seq: number } | null;
+    focus?: { herd: string; inboxId?: string | null; seq: number } | null;
   } = $props();
 
   const POLL_MS = 5000;
@@ -43,26 +43,38 @@
   let manualLoading = $state(false);
   let now = $state(Date.now());
 
+  let selectedInbox = $state<string | null>(null);
   let selectedHerd = $state("all");
-  let selectedAddress = $state<string | null>(null);
+  let selectedAddress = $state<{ inboxId: string; address: string } | null>(null);
   let direction = $state<InboxDirection>("all");
   let kindFilter = $state("all");
   let stateFilter = $state<InboxStateFilter>("all");
   let query = $state("");
   let viewMode = $state<"messages" | "threads" | "ticks">("messages");
-  let selectedMessageId = $state<string | null>(null);
-  let selectedThreadId = $state<string | null>(null);
+  let selectedMessageKey = $state<string | null>(null);
+  let selectedThreadKey = $state<string | null>(null);
 
   let lastFocusSeq = $state(-1);
   let pendingFocusHerd = $state<string | null>(null);
 
-  async function load(manual: boolean): Promise<void> {
-    if (loading) return;
+  const msgKey = (m: InboxMessage): string => `${m.inboxId ?? ""}:${m.id}`;
+  const threadKey = (m: InboxMessage): string => `${m.inboxId ?? ""}:${m.thread}`;
+
+  async function load(manual: boolean, targetInbox?: string | null, force = false): Promise<void> {
+    if (loading && !force) return;
     loading = true;
     if (manual) manualLoading = true;
+    const reqInbox = targetInbox !== undefined ? targetInbox : selectedInbox;
     try {
-      const next = await localHerdInboxRead();
+      const next = await localHerdInboxRead(reqInbox);
+      // Ignore stale responses if the user switched inbox mid-flight.
+      if (targetInbox !== undefined && selectedInbox !== targetInbox) {
+        return;
+      }
       snap = next;
+      if (selectedInbox === null && next.activeInboxId) {
+        selectedInbox = next.activeInboxId;
+      }
       now = Date.now();
       ipcError = null;
       if (pendingFocusHerd !== null) {
@@ -100,7 +112,15 @@
     untrack(() => {
       if (f.seq === lastFocusSeq) return;
       lastFocusSeq = f.seq;
-      if (snap) {
+      const desiredInbox = f.inboxId ?? null;
+      if (desiredInbox && desiredInbox !== selectedInbox) {
+        selectedInbox = desiredInbox;
+        selectedAddress = null;
+        selectedMessageKey = null;
+        selectedThreadKey = null;
+        pendingFocusHerd = f.herd;
+        void load(true, desiredInbox, true);
+      } else if (snap) {
         selectedHerd = resolveHerdFocus(f.herd, extractHerds(snap));
         selectedAddress = null;
       } else {
@@ -109,6 +129,8 @@
     });
   });
 
+  const inboxes = $derived(snap?.inboxes ?? []);
+  const multiInbox = $derived((snap?.activeInboxId === "all") && inboxes.length > 1);
   const herds = $derived(snap ? extractHerds(snap) : []);
   const visibleBoxes = $derived(snap ? filterBoxesByHerd(snap.boxes, selectedHerd) : []);
   const herdMessages = $derived(
@@ -120,7 +142,8 @@
     snap
       ? filterMessages(snap.messages, {
           herd: selectedHerd,
-          address: selectedAddress,
+          address: selectedAddress?.address ?? null,
+          addressInboxId: selectedAddress?.inboxId ?? null,
           direction,
           kind: kindFilter,
           state: stateFilter,
@@ -130,23 +153,27 @@
   );
 
   const threads = $derived(groupThreads(filteredMessages));
-  const filteredTicks = $derived(snap ? filterTicks(snap.ticks, selectedHerd, selectedAddress) : []);
+  const filteredTicks = $derived(
+    snap
+      ? filterTicks(snap.ticks, selectedHerd, selectedAddress?.address ?? null, selectedAddress?.inboxId ?? null)
+      : [],
+  );
 
   const totalThreads = $derived(groupThreads(herdMessages).length);
   const totalUnread = $derived(visibleBoxes.reduce((acc, b) => acc + b.unreadCount, 0));
 
   const selectedMessage = $derived.by((): InboxMessage | null => {
     if (viewMode === "threads") {
-      const t = threads.find((x) => x.threadId === selectedThreadId) ?? threads[0];
+      const t = threads.find((x) => `${x.inboxId}:${x.threadId}` === selectedThreadKey) ?? threads[0];
       if (!t) return null;
-      if (selectedMessageId) {
-        const hit = t.messages.find((m) => m.id === selectedMessageId);
+      if (selectedMessageKey) {
+        const hit = t.messages.find((m) => msgKey(m) === selectedMessageKey);
         if (hit) return hit;
       }
       return t.latest;
     }
-    if (selectedMessageId) {
-      const hit = filteredMessages.find((m) => m.id === selectedMessageId);
+    if (selectedMessageKey) {
+      const hit = filteredMessages.find((m) => msgKey(m) === selectedMessageKey);
       if (hit) return hit;
     }
     return filteredMessages[0] ?? null;
@@ -154,29 +181,45 @@
 
   const activeThreadMessages = $derived.by((): InboxMessage[] => {
     if (!snap || !selectedMessage) return [];
+    const targetKey = threadKey(selectedMessage);
     return snap.messages
-      .filter((m) => m.thread === selectedMessage.thread)
+      .filter((m) => threadKey(m) === targetKey)
       .sort((a, b) => a.createdSec - b.createdSec || a.id.localeCompare(b.id));
   });
 
-  function selectHerd(h: string): void {
-    selectedHerd = h;
-    if (selectedAddress && !filterBoxesByHerd(snap?.boxes ?? [], h).some((b) => b.address === selectedAddress)) {
-      selectedAddress = null;
-    }
-    selectedMessageId = null;
-    selectedThreadId = null;
+  function selectInbox(id: string): void {
+    selectedInbox = id;
+    selectedHerd = "all";
+    selectedAddress = null;
+    selectedMessageKey = null;
+    selectedThreadKey = null;
+    void load(true, id, true);
   }
 
-  function toggleAddress(addr: string): void {
-    if (selectedAddress === addr) {
+  function selectHerd(h: string): void {
+    selectedHerd = h;
+    if (
+      selectedAddress &&
+      !filterBoxesByHerd(snap?.boxes ?? [], h).some(
+        (b) => b.address === selectedAddress?.address && (b.inboxId ?? "") === selectedAddress?.inboxId,
+      )
+    ) {
+      selectedAddress = null;
+    }
+    selectedMessageKey = null;
+    selectedThreadKey = null;
+  }
+
+  function toggleAddress(box: { inboxId?: string; address: string }): void {
+    const id = box.inboxId ?? "";
+    if (selectedAddress && selectedAddress.address === box.address && selectedAddress.inboxId === id) {
       selectedAddress = null;
       direction = "all";
     } else {
-      selectedAddress = addr;
+      selectedAddress = { inboxId: id, address: box.address };
     }
-    selectedMessageId = null;
-    selectedThreadId = null;
+    selectedMessageKey = null;
+    selectedThreadKey = null;
   }
 
   function clearFilters(): void {
@@ -190,13 +233,13 @@
   function jumpToQuestion(m: InboxMessage): void {
     clearFilters();
     viewMode = "messages";
-    selectedMessageId = m.id;
-    selectedThreadId = m.thread;
+    selectedMessageKey = msgKey(m);
+    selectedThreadKey = threadKey(m);
   }
 
   function selectThread(t: InboxThreadSummary): void {
-    selectedThreadId = t.threadId;
-    selectedMessageId = t.latest.id;
+    selectedThreadKey = `${t.inboxId}:${t.threadId}`;
+    selectedMessageKey = msgKey(t.latest);
   }
 
   function sentSummaryParts(b: InboxBoxSummary): Array<[string, number]> {
@@ -223,6 +266,36 @@
 
   {#if ipcError}
     <div class="ib-banner err" data-testid="inbox-error">Could not read local herd inbox: {ipcError}</div>
+  {/if}
+
+  {#if snap && inboxes.length > 0}
+    <div class="ib-inboxes" role="group" aria-label="Select inbox" data-testid="inbox-switcher">
+      <span class="ib-section-title">Inbox</span>
+      {#if inboxes.length > 1}
+        <button
+          type="button"
+          class="ib-pill"
+          class:active={(snap.activeInboxId ?? selectedInbox) === "all"}
+          onclick={() => selectInbox("all")}
+          data-testid="inbox-select-all"
+        >All inboxes ({inboxes.reduce((acc, i) => acc + i.messageCount, 0)})</button>
+      {/if}
+      {#each inboxes as ib (ib.id)}
+        <button
+          type="button"
+          class="ib-pill"
+          class:active={(snap.activeInboxId ?? selectedInbox) === ib.id}
+          onclick={() => selectInbox(ib.id)}
+          title={ib.root}
+          data-testid="inbox-select-{ib.id}"
+        >
+          {ib.id}
+          {#if ib.scope !== "shared"}<span class="ib-scope-tag">{ib.scope}</span>{/if}
+          <span class="ib-dim">({ib.messageCount})</span>
+          {#if ib.unreadCount > 0}<span class="ib-chip new">{ib.unreadCount} new</span>{/if}
+        </button>
+      {/each}
+    </div>
   {/if}
 
   {#if !snap && !ipcError}
@@ -266,21 +339,22 @@
           <span class="ib-section-title">Role activity — sent &amp; mailbox</span>
           {#if selectedAddress}
             <button type="button" class="ib-link" onclick={() => toggleAddress(selectedAddress!)} data-testid="inbox-clear-role">
-              showing {selectedAddress} · clear
+              showing {selectedAddress.address}{#if multiInbox && selectedAddress.inboxId} ({selectedAddress.inboxId}){/if} · clear
             </button>
           {/if}
         </div>
         <div class="ib-role-grid">
-          {#each visibleBoxes as box (box.address)}
+          {#each visibleBoxes as box (`${box.inboxId ?? ""}:${box.address}`)}
             <button
               type="button"
               class="ib-role-card"
-              class:active={selectedAddress === box.address}
-              onclick={() => toggleAddress(box.address)}
+              class:active={selectedAddress?.address === box.address && selectedAddress?.inboxId === (box.inboxId ?? "")}
+              onclick={() => toggleAddress(box)}
               data-testid="inbox-role-{box.address}"
             >
               <div class="ib-role-top">
                 <span class="ib-role-addr">{box.address}</span>
+                {#if multiInbox && box.inboxId}<span class="ib-chip inbox-tag" data-testid="inbox-tag-role-{box.address}-{box.inboxId}">{box.inboxId}</span>{/if}
                 {#if box.lastActivitySec}
                   <span class="ib-role-age">{formatRelativeAge(box.lastActivitySec, now)}</span>
                 {/if}
@@ -309,7 +383,7 @@
       <section class="ib-questions" aria-label="Unanswered questions" data-testid="inbox-questions">
         <span class="ib-q-label">Waiting on reply ({openQuestions.length})</span>
         <div class="ib-q-list">
-          {#each openQuestions.slice(0, 6) as q (q.id)}
+          {#each openQuestions.slice(0, 6) as q (`${q.inboxId ?? ""}:${q.id}`)}
             <button type="button" class="ib-q-item" onclick={() => jumpToQuestion(q)} data-testid="inbox-question-{q.id}">
               <span class="ib-mono">{q.from} → {q.to.join(", ")}</span>
               <span class="ib-q-subj">{q.subject}</span>
@@ -355,8 +429,8 @@
               {#if selectedAddress}
                 <select bind:value={direction} aria-label="Direction filter" data-testid="inbox-filter-direction">
                   <option value="all">Sent + Received</option>
-                  <option value="sent">Sent by {selectedAddress}</option>
-                  <option value="received">To {selectedAddress}</option>
+                  <option value="sent">Sent by {selectedAddress.address}</option>
+                  <option value="received">To {selectedAddress.address}</option>
                 </select>
               {/if}
               <select bind:value={kindFilter} aria-label="Kind filter" data-testid="inbox-filter-kind">
@@ -387,20 +461,21 @@
             {#if filteredMessages.length === 0}
               <p class="ib-empty">No messages match the current filters.</p>
             {:else}
-              {#each filteredMessages as m (m.id)}
+              {#each filteredMessages as m (`${m.inboxId ?? ""}:${m.id}`)}
                 {@const st = overallMessageState(m)}
                 <button
                   type="button"
                   class="ib-row"
-                  class:active={selectedMessage?.id === m.id}
+                  class:active={selectedMessage ? msgKey(selectedMessage) === msgKey(m) : false}
                   onclick={() => {
-                    selectedMessageId = m.id;
-                    selectedThreadId = m.thread;
+                    selectedMessageKey = msgKey(m);
+                    selectedThreadKey = threadKey(m);
                   }}
                   data-testid="inbox-msg-{m.id}"
                 >
                   <div class="ib-row-top">
                     <span class="ib-kind kind-{m.kind}">{m.kind}</span>
+                    {#if multiInbox && m.inboxId}<span class="ib-chip inbox-tag" data-testid="inbox-tag-msg-{m.id}">{m.inboxId}</span>{/if}
                     {#if m.priority === "high"}<span class="ib-chip warn">high</span>{/if}
                     {#if m.unanswered}<span class="ib-chip warn">waiting reply</span>{/if}
                     <span class="ib-chip {st}">{st}</span>
@@ -423,16 +498,17 @@
             {#if threads.length === 0}
               <p class="ib-empty">No threads match the current filters.</p>
             {:else}
-              {#each threads as t (t.threadId)}
+              {#each threads as t (`${t.inboxId}:${t.threadId}`)}
                 <button
                   type="button"
                   class="ib-row"
-                  class:active={selectedMessage?.thread === t.threadId}
+                  class:active={selectedMessage ? threadKey(selectedMessage) === `${t.inboxId}:${t.threadId}` : false}
                   onclick={() => selectThread(t)}
                   data-testid="inbox-thread-{t.threadId}"
                 >
                   <div class="ib-row-top">
                     <span class="ib-chip">{t.count} msg{t.count === 1 ? "" : "s"}</span>
+                    {#if multiInbox && t.inboxId}<span class="ib-chip inbox-tag">{t.inboxId}</span>{/if}
                     {#if t.hasUnanswered}<span class="ib-chip warn">open ?</span>{/if}
                     {#if t.hasUnread}<span class="ib-chip new">unread</span>{/if}
                     <span class="ib-spacer"></span>
@@ -450,6 +526,7 @@
               {#each filteredTicks as tk, idx (idx)}
                 <div class="ib-tick-row" data-testid="inbox-tick-{idx}">
                   <span class="ib-mono ib-dim">{tk.timestamp || "—"}</span>
+                  {#if multiInbox && tk.inboxId}<span class="ib-chip inbox-tag">{tk.inboxId}</span>{/if}
                   {#if tk.address}<span class="ib-from">{tk.address}</span>{/if}
                   <span class="ib-tick-detail">{tk.detail}</span>
                 </div>
@@ -466,6 +543,7 @@
           <div class="ib-detail-head">
             <div class="ib-detail-badges">
               <span class="ib-kind kind-{selectedMessage.kind}">{selectedMessage.kind}</span>
+              {#if multiInbox && selectedMessage.inboxId}<span class="ib-chip inbox-tag">{selectedMessage.inboxId}</span>{/if}
               {#if selectedMessage.priority === "high"}<span class="ib-chip warn">high priority</span>{/if}
               {#if selectedMessage.unanswered}<span class="ib-chip warn">reply expected</span>{/if}
             </div>
@@ -496,12 +574,12 @@
           {#if activeThreadMessages.length > 1}
             <section class="ib-thread-tl" aria-label="Thread history" data-testid="inbox-thread-timeline">
               <div class="ib-section-title">Thread ({activeThreadMessages.length} messages)</div>
-              {#each activeThreadMessages as tm (tm.id)}
+              {#each activeThreadMessages as tm (`${tm.inboxId ?? ""}:${tm.id}`)}
                 <button
                   type="button"
                   class="ib-tl-item"
-                  class:active={tm.id === selectedMessage.id}
-                  onclick={() => (selectedMessageId = tm.id)}
+                  class:active={msgKey(tm) === msgKey(selectedMessage)}
+                  onclick={() => (selectedMessageKey = msgKey(tm))}
                   data-testid="inbox-tl-{tm.id}"
                 >
                   <div class="ib-tl-head">
@@ -604,6 +682,7 @@
     font-family: var(--font-mono);
     font-size: 0.85em;
   }
+  .ib-inboxes,
   .ib-herds {
     display: flex;
     align-items: center;
@@ -613,7 +692,20 @@
     background: var(--bg-side);
     overflow-x: auto;
   }
+  .ib-scope-tag {
+    font-size: 0.85em;
+    color: var(--accent);
+    margin-left: 3px;
+  }
+  .ib-chip.inbox-tag {
+    font-family: var(--font-mono);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
   .ib-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     font: inherit;
     font-size: 0.78em;
     padding: 2px 10px;

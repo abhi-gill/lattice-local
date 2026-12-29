@@ -185,6 +185,7 @@ pub fn run() {
             commands::fleet::local_herd_create,
             commands::fleet::local_herd_action,
             commands::fleet::local_herd_inbox_read,
+            commands::fleet::local_herd_inbox_set,
             commands::fleet::local_herd_brain_set,
             commands::event_log::events_week,
             commands::notifications::notifications_get,

@@ -39,6 +39,7 @@
     "allow-local-herd-create",
     "allow-local-herd-action",
     "allow-local-herd-inbox-read",
+    "allow-local-herd-inbox-set",
     "allow-local-herd-brain-set",
     "allow-notifications-get",
     "allow-notifications-server-set",

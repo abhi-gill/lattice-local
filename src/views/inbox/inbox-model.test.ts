@@ -146,4 +146,23 @@ describe("inbox-model", () => {
     expect(filterTicks(SNAP.ticks, "main", null).map((t) => t.address)).toEqual(["lead-dev@main"]);
     expect(filterTicks(SNAP.ticks, "all", "orchestrator@review").map((t) => t.address)).toEqual(["orchestrator@review"]);
   });
+
+  it("keeps threads and role filters scoped by inboxId when multiple inboxes are merged", () => {
+    const sharedMsg: InboxMessage = { ...SNAP.messages[2], inboxId: "shared", thread: "t-same", id: "ms1" };
+    const flutterMsg: InboxMessage = {
+      ...SNAP.messages[2],
+      inboxId: "flutter",
+      thread: "t-same",
+      id: "mf1",
+      from: "orchestrator@flutter",
+      to: ["operator"],
+      subject: "Flutter thread",
+    };
+    const grouped = groupThreads([sharedMsg, flutterMsg]);
+    expect(grouped).toHaveLength(2);
+    expect(grouped.map((g) => g.inboxId).sort()).toEqual(["flutter", "shared"]);
+
+    const base = { herd: "all", address: "operator", direction: "received" as const, kind: "all", state: "all" as const, query: "" };
+    expect(filterMessages([sharedMsg, flutterMsg], { ...base, addressInboxId: "flutter" }).map((m) => m.id)).toEqual(["mf1"]);
+  });
 });
