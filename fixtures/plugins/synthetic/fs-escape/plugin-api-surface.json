@@ -1,0 +1,11 @@
+{
+  "exports": [
+    "Plugin"
+  ],
+  "instanceMembers": [
+    "vault.adapter"
+  ],
+  "requireTargets": [
+    "obsidian"
+  ]
+}

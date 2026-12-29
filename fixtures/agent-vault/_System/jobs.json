@@ -1,0 +1,68 @@
+{
+  "job": "synthetic-agent",
+  "schedule": "0 3 * * * (America/Chicago)",
+  "max_catchup_days": 3,
+  "overlap_minutes": 30,
+  "sources": {
+    "slack-synth": {
+      "last_success_through": "2026-10-25T03:30:00Z",
+      "last_attempt": "2026-10-25T03:31:00Z",
+      "last_status": "ok",
+      "scope": { "workspace": "SCOPE-SENTINEL-DO-NOT-RENDER", "channels": ["synthetic-channel"] }
+    },
+    "ado-synth": {
+      "last_success_through": null,
+      "last_attempt": "2026-10-24T03:31:00Z",
+      "last_status": "unreachable"
+    }
+  },
+  "history": [],
+  "declined": { "items": [] },
+  "review_marks": { "pending": "[ ]", "approved": "[x]", "declined": "[-]" },
+  "jobs": {
+    "_comment": "annotation key, not a job",
+    "slack-sweep": {
+      "kind": "source",
+      "source": "slack-synth",
+      "schedule": "nightly",
+      "last_run": "2026-10-25T03:31:00Z",
+      "last_status": "ok",
+      "last_result": "Synthetic sweep: 3 items captured, 1 pending decision",
+      "_prev_result": "Synthetic sweep: 2 items captured",
+      "_note": "annotation, not rendered as data"
+    },
+    "ado-sync": {
+      "kind": "source",
+      "source": "ado-synth",
+      "schedule": "nightly",
+      "last_run": null,
+      "last_status": null,
+      "last_result": null
+    },
+    "hygiene-weekly": {
+      "kind": "hygiene",
+      "source": null,
+      "schedule": "weekly",
+      "last_run": "2026-09-25T12:00:00Z",
+      "last_status": "ok",
+      "last_result": "Synthetic hygiene pass"
+    },
+    "ondemand-report": {
+      "kind": "on-demand",
+      "source": null,
+      "schedule": "never",
+      "last_run": null,
+      "last_status": null,
+      "last_result": null
+    },
+    "orphan-job": {
+      "kind": "hygiene",
+      "source": null,
+      "schedule": "weekly",
+      "last_run": null,
+      "last_status": null,
+      "last_result": null
+    }
+  },
+  "never_read": { "paths": ["PM/", "_System/Runs/"] }
+}

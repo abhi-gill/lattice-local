@@ -1,0 +1,12 @@
+# Bases config
+filters:
+  and:
+    - 'file.hasTag("project")'
+    - "status != 'done'"
+formulas:
+  age: "(now() - file.ctime).days"   # days old
+views:
+  - type: table
+    name: "All"
+    order:
+      - file.name

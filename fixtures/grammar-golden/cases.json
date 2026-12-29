@@ -1,0 +1,2095 @@
+[
+ {
+  "id": "empty-file",
+  "note": "empty input yields nothing",
+  "input": "",
+  "expect": {
+   "links": [],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "plain-wikilink",
+  "note": "basic wikilink",
+  "input": "See [[Note]] here.\n",
+  "expect": {
+   "links": [
+    {
+     "link": "Note",
+     "original": "[[Note]]",
+     "displayText": "Note",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 4,
+       "offset": 4
+      },
+      "end": {
+       "line": 0,
+       "col": 12,
+       "offset": 12
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "wikilink-alias",
+  "note": "alias becomes displayText, link excludes alias",
+  "input": "[[Note|alias]]\n",
+  "expect": {
+   "links": [
+    {
+     "link": "Note",
+     "original": "[[Note|alias]]",
+     "displayText": "alias",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 0,
+       "col": 14,
+       "offset": 14
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "wikilink-heading",
+  "note": "heading subpath stays in link",
+  "input": "[[Note#Heading]]\n",
+  "expect": {
+   "links": [
+    {
+     "link": "Note#Heading",
+     "original": "[[Note#Heading]]",
+     "displayText": "Note#Heading",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 0,
+       "col": 16,
+       "offset": 16
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "wikilink-block",
+  "note": "block subpath is a link, not a block definition",
+  "input": "[[Note#^abc]]\n",
+  "expect": {
+   "links": [
+    {
+     "link": "Note#^abc",
+     "original": "[[Note#^abc]]",
+     "displayText": "Note#^abc",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 0,
+       "col": 13,
+       "offset": 13
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "wikilink-heading-alias",
+  "note": "heading plus alias",
+  "input": "[[Note#H|alias]]\n",
+  "expect": {
+   "links": [
+    {
+     "link": "Note#H",
+     "original": "[[Note#H|alias]]",
+     "displayText": "alias",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 0,
+       "col": 16,
+       "offset": 16
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "wikilink-same-note-heading",
+  "note": "[[#Heading]] is a same-note link and NOT a tag",
+  "input": "Jump to [[#Section]] now\n",
+  "expect": {
+   "links": [
+    {
+     "link": "#Section",
+     "original": "[[#Section]]",
+     "displayText": "#Section",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 8,
+       "offset": 8
+      },
+      "end": {
+       "line": 0,
+       "col": 20,
+       "offset": 20
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "wikilink-same-note-block",
+  "note": "[[#^id]] same-note block link",
+  "input": "[[#^b1]]\n",
+  "expect": {
+   "links": [
+    {
+     "link": "#^b1",
+     "original": "[[#^b1]]",
+     "displayText": "#^b1",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 0,
+       "col": 8,
+       "offset": 8
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "embed-note",
+  "note": "![[x]] is an embed, not a link",
+  "input": "![[Other]]\n",
+  "expect": {
+   "links": [],
+   "embeds": [
+    {
+     "link": "Other",
+     "original": "![[Other]]",
+     "displayText": "Other",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 0,
+       "col": 10,
+       "offset": 10
+      }
+     }
+    }
+   ],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "embed-image-size",
+  "note": "embed with size suffix uses alias syntax",
+  "input": "![[pic.png|200]]\n",
+  "expect": {
+   "links": [],
+   "embeds": [
+    {
+     "link": "pic.png",
+     "original": "![[pic.png|200]]",
+     "displayText": "200",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 0,
+       "col": 16,
+       "offset": 16
+      }
+     }
+    }
+   ],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "embed-heading",
+  "note": "embed with heading subpath",
+  "input": "![[Note#Heading]]\n",
+  "expect": {
+   "links": [],
+   "embeds": [
+    {
+     "link": "Note#Heading",
+     "original": "![[Note#Heading]]",
+     "displayText": "Note#Heading",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 0,
+       "col": 17,
+       "offset": 17
+      }
+     }
+    }
+   ],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "links-multiple-same-line",
+  "note": "order preserved, duplicates kept",
+  "input": "[[a]] [[a]] [[b]]\n",
+  "expect": {
+   "links": [
+    {
+     "link": "a",
+     "original": "[[a]]",
+     "displayText": "a",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 0,
+       "col": 5,
+       "offset": 5
+      }
+     }
+    },
+    {
+     "link": "a",
+     "original": "[[a]]",
+     "displayText": "a",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 6,
+       "offset": 6
+      },
+      "end": {
+       "line": 0,
+       "col": 11,
+       "offset": 11
+      }
+     }
+    },
+    {
+     "link": "b",
+     "original": "[[b]]",
+     "displayText": "b",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 12,
+       "offset": 12
+      },
+      "end": {
+       "line": 0,
+       "col": 17,
+       "offset": 17
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "links-in-list-and-quote",
+  "note": "lists and blockquotes are not excluded",
+  "input": "- [[a]]\n> [[b]]\n",
+  "expect": {
+   "links": [
+    {
+     "link": "a",
+     "original": "[[a]]",
+     "displayText": "a",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 2,
+       "offset": 2
+      },
+      "end": {
+       "line": 0,
+       "col": 7,
+       "offset": 7
+      }
+     }
+    },
+    {
+     "link": "b",
+     "original": "[[b]]",
+     "displayText": "b",
+     "position": {
+      "start": {
+       "line": 1,
+       "col": 2,
+       "offset": 10
+      },
+      "end": {
+       "line": 1,
+       "col": 7,
+       "offset": 15
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "wikilink-table-escaped-pipe",
+  "note": "inside tables \\| separates alias (A-assumption, dogfood)",
+  "input": "| [[a\\|b]] |\n",
+  "expect": {
+   "links": [
+    {
+     "link": "a",
+     "original": "[[a\\|b]]",
+     "displayText": "b",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 2,
+       "offset": 2
+      },
+      "end": {
+       "line": 0,
+       "col": 10,
+       "offset": 10
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "wikilink-no-newline",
+  "note": "a wikilink cannot span lines",
+  "input": "[[a\nb]] [[ok]]\n",
+  "expect": {
+   "links": [
+    {
+     "link": "ok",
+     "original": "[[ok]]",
+     "displayText": "ok",
+     "position": {
+      "start": {
+       "line": 1,
+       "col": 4,
+       "offset": 8
+      },
+      "end": {
+       "line": 1,
+       "col": 10,
+       "offset": 14
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "wikilink-empty",
+  "note": "[[]] is not a link",
+  "input": "[[]] [[x]]\n",
+  "expect": {
+   "links": [
+    {
+     "link": "x",
+     "original": "[[x]]",
+     "displayText": "x",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 5,
+       "offset": 5
+      },
+      "end": {
+       "line": 0,
+       "col": 10,
+       "offset": 10
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "mdlink-relative",
+  "note": "markdown link with relative target",
+  "input": "[text](folder/note.md)\n",
+  "expect": {
+   "links": [
+    {
+     "link": "folder/note.md",
+     "original": "[text](folder/note.md)",
+     "displayText": "text",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 0,
+       "col": 22,
+       "offset": 22
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "mdlink-url-ignored",
+  "note": "URL targets are not links",
+  "input": "[site](https://example.com/a) [mail](mailto:a@b.c) [x](y.md)\n",
+  "expect": {
+   "links": [
+    {
+     "link": "y.md",
+     "original": "[x](y.md)",
+     "displayText": "x",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 51,
+       "offset": 51
+      },
+      "end": {
+       "line": 0,
+       "col": 60,
+       "offset": 60
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "mdlink-percent-decoded",
+  "note": "target is percent-decoded, original is source text",
+  "input": "[x](My%20Note.md)\n",
+  "expect": {
+   "links": [
+    {
+     "link": "My Note.md",
+     "original": "[x](My%20Note.md)",
+     "displayText": "x",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 0,
+       "col": 17,
+       "offset": 17
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "mdlink-angle-brackets",
+  "note": "<...> destination may contain spaces",
+  "input": "[x](<My Note.md>)\n",
+  "expect": {
+   "links": [
+    {
+     "link": "My Note.md",
+     "original": "[x](<My Note.md>)",
+     "displayText": "x",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 0,
+       "col": 17,
+       "offset": 17
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "mdlink-heading-subpath",
+  "note": "heading subpath kept, decoded",
+  "input": "[x](note.md#Head%20er)\n",
+  "expect": {
+   "links": [
+    {
+     "link": "note.md#Head er",
+     "original": "[x](note.md#Head%20er)",
+     "displayText": "x",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 0,
+       "col": 22,
+       "offset": 22
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "mdlink-same-note-fragment",
+  "note": "[t](#sec) is a same-note link and NOT a tag",
+  "input": "see [t](#sec)\n",
+  "expect": {
+   "links": [
+    {
+     "link": "#sec",
+     "original": "[t](#sec)",
+     "displayText": "t",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 4,
+       "offset": 4
+      },
+      "end": {
+       "line": 0,
+       "col": 13,
+       "offset": 13
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "mdimage-embed",
+  "note": "markdown image with relative path is an embed",
+  "input": "![alt](img/a.png)\n",
+  "expect": {
+   "links": [],
+   "embeds": [
+    {
+     "link": "img/a.png",
+     "original": "![alt](img/a.png)",
+     "displayText": "alt",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 0,
+       "col": 17,
+       "offset": 17
+      }
+     }
+    }
+   ],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "escaped-brackets",
+  "note": "\\[\\[x\\]\\] is not a link",
+  "input": "\\[\\[x\\]\\] and [[real]]\n",
+  "expect": {
+   "links": [
+    {
+     "link": "real",
+     "original": "[[real]]",
+     "displayText": "real",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 14,
+       "offset": 14
+      },
+      "end": {
+       "line": 0,
+       "col": 22,
+       "offset": 22
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "inline-code-excluded",
+  "note": "inline code spans never produce links/tags",
+  "input": "`[[x]] #t` and [[y]]\n",
+  "expect": {
+   "links": [
+    {
+     "link": "y",
+     "original": "[[y]]",
+     "displayText": "y",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 15,
+       "offset": 15
+      },
+      "end": {
+       "line": 0,
+       "col": 20,
+       "offset": 20
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "fenced-code-excluded",
+  "note": "fenced code produces no links/tags/headings/blocks",
+  "input": "```\n[[x]]\n#tag\n# H\n^b\n```\n[[y]]\n",
+  "expect": {
+   "links": [
+    {
+     "link": "y",
+     "original": "[[y]]",
+     "displayText": "y",
+     "position": {
+      "start": {
+       "line": 6,
+       "col": 0,
+       "offset": 26
+      },
+      "end": {
+       "line": 6,
+       "col": 5,
+       "offset": 31
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "tilde-fence-excluded",
+  "note": "~~~ fences with info string are excluded",
+  "input": "~~~md\n[[x]] #t\n~~~\n[[y]]\n",
+  "expect": {
+   "links": [
+    {
+     "link": "y",
+     "original": "[[y]]",
+     "displayText": "y",
+     "position": {
+      "start": {
+       "line": 3,
+       "col": 0,
+       "offset": 19
+      },
+      "end": {
+       "line": 3,
+       "col": 5,
+       "offset": 24
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "indented-code-excluded",
+  "note": "indented code block after blank line",
+  "input": "para\n\n    [[x]] #tag\n\n[[y]]\n",
+  "expect": {
+   "links": [
+    {
+     "link": "y",
+     "original": "[[y]]",
+     "displayText": "y",
+     "position": {
+      "start": {
+       "line": 4,
+       "col": 0,
+       "offset": 22
+      },
+      "end": {
+       "line": 4,
+       "col": 5,
+       "offset": 27
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "html-block-excluded",
+  "note": "HTML block runs until the blank line",
+  "input": "<div>\n[[x]] #t\n</div>\n\n[[y]]\n",
+  "expect": {
+   "links": [
+    {
+     "link": "y",
+     "original": "[[y]]",
+     "displayText": "y",
+     "position": {
+      "start": {
+       "line": 4,
+       "col": 0,
+       "offset": 23
+      },
+      "end": {
+       "line": 4,
+       "col": 5,
+       "offset": 28
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "tags-basic",
+  "note": "tag charset letters digits _ - /",
+  "input": "#tag, #nested/tag-2 and #a_b.\n",
+  "expect": {
+   "links": [],
+   "embeds": [],
+   "tags": [
+    {
+     "tag": "#tag",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 0,
+       "col": 4,
+       "offset": 4
+      }
+     }
+    },
+    {
+     "tag": "#nested/tag-2",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 6,
+       "offset": 6
+      },
+      "end": {
+       "line": 0,
+       "col": 19,
+       "offset": 19
+      }
+     }
+    },
+    {
+     "tag": "#a_b",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 24,
+       "offset": 24
+      },
+      "end": {
+       "line": 0,
+       "col": 28,
+       "offset": 28
+      }
+     }
+    }
+   ],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "tags-numeric",
+  "note": "purely numeric is not a tag",
+  "input": "#123 #1a #2024/q1\n",
+  "expect": {
+   "links": [],
+   "embeds": [],
+   "tags": [
+    {
+     "tag": "#1a",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 5,
+       "offset": 5
+      },
+      "end": {
+       "line": 0,
+       "col": 8,
+       "offset": 8
+      }
+     }
+    },
+    {
+     "tag": "#2024/q1",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 9,
+       "offset": 9
+      },
+      "end": {
+       "line": 0,
+       "col": 17,
+       "offset": 17
+      }
+     }
+    }
+   ],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "tags-boundary",
+  "note": "preceding char must not be letter/digit/_/slash/#/&",
+  "input": "word#notatag a&#b x/#c (#paren) ##dbl\n",
+  "expect": {
+   "links": [],
+   "embeds": [],
+   "tags": [
+    {
+     "tag": "#paren",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 24,
+       "offset": 24
+      },
+      "end": {
+       "line": 0,
+       "col": 30,
+       "offset": 30
+      }
+     }
+    }
+   ],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "tags-in-url",
+  "note": "fragments inside URLs are not tags",
+  "input": "http://example.com/#frag and https://x.y/p#q\n",
+  "expect": {
+   "links": [],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "tags-case-preserved",
+  "note": "case preserved in cache, compared case-insensitively elsewhere",
+  "input": "#Foo #foo\n",
+  "expect": {
+   "links": [],
+   "embeds": [],
+   "tags": [
+    {
+     "tag": "#Foo",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 0,
+       "col": 4,
+       "offset": 4
+      }
+     }
+    },
+    {
+     "tag": "#foo",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 5,
+       "offset": 5
+      },
+      "end": {
+       "line": 0,
+       "col": 9,
+       "offset": 9
+      }
+     }
+    }
+   ],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "tags-unicode",
+  "note": "unicode letters are tag characters",
+  "input": "#タグ here\n",
+  "expect": {
+   "links": [],
+   "embeds": [],
+   "tags": [
+    {
+     "tag": "#タグ",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 0,
+       "col": 3,
+       "offset": 3
+      }
+     }
+    }
+   ],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "tags-and-heading-line",
+  "note": "a hash followed by space is a heading, hash+word is a tag",
+  "input": "# Title #real\n#solo at start\n",
+  "expect": {
+   "links": [],
+   "embeds": [],
+   "tags": [
+    {
+     "tag": "#real",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 8,
+       "offset": 8
+      },
+      "end": {
+       "line": 0,
+       "col": 13,
+       "offset": 13
+      }
+     }
+    },
+    {
+     "tag": "#solo",
+     "position": {
+      "start": {
+       "line": 1,
+       "col": 0,
+       "offset": 14
+      },
+      "end": {
+       "line": 1,
+       "col": 5,
+       "offset": 19
+      }
+     }
+    }
+   ],
+   "headings": [
+    {
+     "heading": "Title #real",
+     "level": 1,
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 0,
+       "col": 13,
+       "offset": 13
+      }
+     }
+    }
+   ],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "headings-atx",
+  "note": "ATX levels 1-3, closing hashes stripped, 7 hashes not a heading",
+  "input": "# One\n## Two ##\n### Three ###   \n####### seven\n",
+  "expect": {
+   "links": [],
+   "embeds": [],
+   "tags": [],
+   "headings": [
+    {
+     "heading": "One",
+     "level": 1,
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 0,
+       "col": 5,
+       "offset": 5
+      }
+     }
+    },
+    {
+     "heading": "Two",
+     "level": 2,
+     "position": {
+      "start": {
+       "line": 1,
+       "col": 0,
+       "offset": 6
+      },
+      "end": {
+       "line": 1,
+       "col": 9,
+       "offset": 15
+      }
+     }
+    },
+    {
+     "heading": "Three",
+     "level": 3,
+     "position": {
+      "start": {
+       "line": 2,
+       "col": 0,
+       "offset": 16
+      },
+      "end": {
+       "line": 2,
+       "col": 16,
+       "offset": 32
+      }
+     }
+    }
+   ],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "headings-setext",
+  "note": "setext = and - underlines; position spans both lines",
+  "input": "Title\n=====\n\nSub\n---\n",
+  "expect": {
+   "links": [],
+   "embeds": [],
+   "tags": [],
+   "headings": [
+    {
+     "heading": "Title",
+     "level": 1,
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 1,
+       "col": 5,
+       "offset": 11
+      }
+     }
+    },
+    {
+     "heading": "Sub",
+     "level": 2,
+     "position": {
+      "start": {
+       "line": 3,
+       "col": 0,
+       "offset": 13
+      },
+      "end": {
+       "line": 4,
+       "col": 3,
+       "offset": 20
+      }
+     }
+    }
+   ],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "heading-inline-markup",
+  "note": "emphasis and code delimiters stripped from heading text",
+  "input": "## **Bold** and `code` text\n",
+  "expect": {
+   "links": [],
+   "embeds": [],
+   "tags": [],
+   "headings": [
+    {
+     "heading": "Bold and code text",
+     "level": 2,
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 0,
+       "col": 27,
+       "offset": 27
+      }
+     }
+    }
+   ],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "blocks-ids",
+  "note": "^id at end of line, preceded by whitespace",
+  "input": "A paragraph ^para-1\n\n- item ^i2\n\nnot ^a block here\n",
+  "expect": {
+   "links": [],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [
+    {
+     "id": "para-1",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 12,
+       "offset": 12
+      },
+      "end": {
+       "line": 0,
+       "col": 19,
+       "offset": 19
+      }
+     }
+    },
+    {
+     "id": "i2",
+     "position": {
+      "start": {
+       "line": 2,
+       "col": 7,
+       "offset": 28
+      },
+      "end": {
+       "line": 2,
+       "col": 10,
+       "offset": 31
+      }
+     }
+    }
+   ],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "setext-not-frontmatter",
+  "note": "--- after text is a setext underline, not frontmatter",
+  "input": "text\n---\na: b\n---\n",
+  "expect": {
+   "links": [],
+   "embeds": [],
+   "tags": [],
+   "headings": [
+    {
+     "heading": "text",
+     "level": 2,
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 1,
+       "col": 3,
+       "offset": 8
+      }
+     }
+    },
+    {
+     "heading": "a: b",
+     "level": 2,
+     "position": {
+      "start": {
+       "line": 2,
+       "col": 0,
+       "offset": 9
+      },
+      "end": {
+       "line": 3,
+       "col": 3,
+       "offset": 17
+      }
+     }
+    }
+   ],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "fm-excluded-region",
+  "note": "frontmatter content never yields links/tags",
+  "input": "---\ntitle: \"[[x]] #nope\"\n---\n[[y]]\n",
+  "expect": {
+   "links": [
+    {
+     "link": "y",
+     "original": "[[y]]",
+     "displayText": "y",
+     "position": {
+      "start": {
+       "line": 3,
+       "col": 0,
+       "offset": 29
+      },
+      "end": {
+       "line": 3,
+       "col": 5,
+       "offset": 34
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": {
+    "start": {
+     "line": 0,
+     "col": 0,
+     "offset": 0
+    },
+    "end": {
+     "line": 2,
+     "col": 3,
+     "offset": 28
+    }
+   },
+   "frontmatter": {
+    "title": "[[x]] #nope"
+   },
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "fm-tags-list",
+  "note": "frontmatter tags list plus inline tag",
+  "input": "---\ntags:\n  - alpha\n  - Beta/Sub\n---\nbody #inline\n",
+  "expect": {
+   "links": [],
+   "embeds": [],
+   "tags": [
+    {
+     "tag": "#inline",
+     "position": {
+      "start": {
+       "line": 5,
+       "col": 5,
+       "offset": 42
+      },
+      "end": {
+       "line": 5,
+       "col": 12,
+       "offset": 49
+      }
+     }
+    }
+   ],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": {
+    "start": {
+     "line": 0,
+     "col": 0,
+     "offset": 0
+    },
+    "end": {
+     "line": 4,
+     "col": 3,
+     "offset": 36
+    }
+   },
+   "frontmatter": {
+    "tags": [
+     "alpha",
+     "Beta/Sub"
+    ]
+   },
+   "frontmatterTags": [
+    "alpha",
+    "Beta/Sub"
+   ],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "fm-tags-string",
+  "note": "comma or space separated string",
+  "input": "---\ntags: one, two three\n---\n",
+  "expect": {
+   "links": [],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": {
+    "start": {
+     "line": 0,
+     "col": 0,
+     "offset": 0
+    },
+    "end": {
+     "line": 2,
+     "col": 3,
+     "offset": 28
+    }
+   },
+   "frontmatter": {
+    "tags": "one, two three"
+   },
+   "frontmatterTags": [
+    "one",
+    "two",
+    "three"
+   ],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "fm-tag-singular",
+  "note": "`tag` key is accepted",
+  "input": "---\ntag: solo\n---\n",
+  "expect": {
+   "links": [],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": {
+    "start": {
+     "line": 0,
+     "col": 0,
+     "offset": 0
+    },
+    "end": {
+     "line": 2,
+     "col": 3,
+     "offset": 17
+    }
+   },
+   "frontmatter": {
+    "tag": "solo"
+   },
+   "frontmatterTags": [
+    "solo"
+   ],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "fm-bom",
+  "note": "BOM kept in text, counted as one UTF-16 unit, ignored for fence detection",
+  "input": "﻿---\ntags: [x]\n---\n[[a]]\n",
+  "expect": {
+   "links": [
+    {
+     "link": "a",
+     "original": "[[a]]",
+     "displayText": "a",
+     "position": {
+      "start": {
+       "line": 3,
+       "col": 0,
+       "offset": 19
+      },
+      "end": {
+       "line": 3,
+       "col": 5,
+       "offset": 24
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": {
+    "start": {
+     "line": 0,
+     "col": 1,
+     "offset": 1
+    },
+    "end": {
+     "line": 2,
+     "col": 3,
+     "offset": 18
+    }
+   },
+   "frontmatter": {
+    "tags": [
+     "x"
+    ]
+   },
+   "frontmatterTags": [
+    "x"
+   ],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "fm-dots-close",
+  "note": "closing fence may be ...",
+  "input": "---\na: 1\n...\nbody [[z]]\n",
+  "expect": {
+   "links": [
+    {
+     "link": "z",
+     "original": "[[z]]",
+     "displayText": "z",
+     "position": {
+      "start": {
+       "line": 3,
+       "col": 5,
+       "offset": 18
+      },
+      "end": {
+       "line": 3,
+       "col": 10,
+       "offset": 23
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": {
+    "start": {
+     "line": 0,
+     "col": 0,
+     "offset": 0
+    },
+    "end": {
+     "line": 2,
+     "col": 3,
+     "offset": 12
+    }
+   },
+   "frontmatter": {
+    "a": 1
+   },
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "fm-empty",
+  "note": "empty frontmatter block parses to {}",
+  "input": "---\n---\nbody\n",
+  "expect": {
+   "links": [],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": {
+    "start": {
+     "line": 0,
+     "col": 0,
+     "offset": 0
+    },
+    "end": {
+     "line": 1,
+     "col": 3,
+     "offset": 7
+    }
+   },
+   "frontmatter": {},
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "fm-unclosed",
+  "note": "no closing fence: not frontmatter",
+  "input": "---\na: 1\nno close\n",
+  "expect": {
+   "links": [],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "fm-invalid-yaml",
+  "note": "invalid YAML: block still recognized, frontmatter null, error flagged, body still scanned",
+  "input": "---\nkey: [unclosed\n---\nbody [[a]]\n",
+  "expect": {
+   "links": [
+    {
+     "link": "a",
+     "original": "[[a]]",
+     "displayText": "a",
+     "position": {
+      "start": {
+       "line": 3,
+       "col": 5,
+       "offset": 28
+      },
+      "end": {
+       "line": 3,
+       "col": 10,
+       "offset": 33
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": {
+    "start": {
+     "line": 0,
+     "col": 0,
+     "offset": 0
+    },
+    "end": {
+     "line": 2,
+     "col": 3,
+     "offset": 22
+    }
+   },
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": true
+  }
+ },
+ {
+  "id": "utf16-emoji-before-link",
+  "note": "emoji are 2 UTF-16 units / 4 bytes",
+  "input": "😀 [[Link]] 🎉 #t\n",
+  "expect": {
+   "links": [
+    {
+     "link": "Link",
+     "original": "[[Link]]",
+     "displayText": "Link",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 3,
+       "offset": 3
+      },
+      "end": {
+       "line": 0,
+       "col": 11,
+       "offset": 11
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [
+    {
+     "tag": "#t",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 15,
+       "offset": 15
+      },
+      "end": {
+       "line": 0,
+       "col": 17,
+       "offset": 17
+      }
+     }
+    }
+   ],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "utf16-cjk-before-link",
+  "note": "CJK are 1 UTF-16 unit / 3 bytes",
+  "input": "日本語[[L]] 日本語 #タグ\n",
+  "expect": {
+   "links": [
+    {
+     "link": "L",
+     "original": "[[L]]",
+     "displayText": "L",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 3,
+       "offset": 3
+      },
+      "end": {
+       "line": 0,
+       "col": 8,
+       "offset": 8
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [
+    {
+     "tag": "#タグ",
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 13,
+       "offset": 13
+      },
+      "end": {
+       "line": 0,
+       "col": 16,
+       "offset": 16
+      }
+     }
+    }
+   ],
+   "headings": [],
+   "blocks": [],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ },
+ {
+  "id": "crlf-input",
+  "note": "CRLF: the \\r stays in the previous line's columns; lines counted by \\n",
+  "input": "# H\r\npara [[a]] #t\r\nblock ^b1\r\n",
+  "expect": {
+   "links": [
+    {
+     "link": "a",
+     "original": "[[a]]",
+     "displayText": "a",
+     "position": {
+      "start": {
+       "line": 1,
+       "col": 5,
+       "offset": 10
+      },
+      "end": {
+       "line": 1,
+       "col": 10,
+       "offset": 15
+      }
+     }
+    }
+   ],
+   "embeds": [],
+   "tags": [
+    {
+     "tag": "#t",
+     "position": {
+      "start": {
+       "line": 1,
+       "col": 11,
+       "offset": 16
+      },
+      "end": {
+       "line": 1,
+       "col": 13,
+       "offset": 18
+      }
+     }
+    }
+   ],
+   "headings": [
+    {
+     "heading": "H",
+     "level": 1,
+     "position": {
+      "start": {
+       "line": 0,
+       "col": 0,
+       "offset": 0
+      },
+      "end": {
+       "line": 0,
+       "col": 3,
+       "offset": 3
+      }
+     }
+    }
+   ],
+   "blocks": [
+    {
+     "id": "b1",
+     "position": {
+      "start": {
+       "line": 2,
+       "col": 6,
+       "offset": 26
+      },
+      "end": {
+       "line": 2,
+       "col": 9,
+       "offset": 29
+      }
+     }
+    }
+   ],
+   "frontmatterPosition": null,
+   "frontmatter": null,
+   "frontmatterTags": [],
+   "frontmatterError": false
+  }
+ }
+]

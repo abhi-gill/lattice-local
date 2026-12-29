@@ -1,0 +1,45 @@
+[package]
+name = "sync-core"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+
+[features]
+# Negative-control mutations (03-05, D-17). Declared OFF by default here; their `#[cfg(feature=…)]`
+# mutation lands in a later plan, and 03-18's run-negative-controls.sh proves each FAILS its mapped
+# test. NEVER add a `neg_*` to a `default = [...]` set (03-18 audit S7).
+#   neg_sync_last_writer_wins → the engine resolves a concurrent edit last-writer-wins instead of
+#     writing a conflict copy; must FAIL `tests/conflict.rs::conflict_never_overwrites` (03-13).
+neg_sync_last_writer_wins = []
+#   neg_server_sees_plaintext → the client pushes plaintext (not ciphertext) blobs/paths; must FAIL
+#     the ciphertext-canary audit on the server store (03-15).
+neg_server_sees_plaintext = []
+
+[dependencies]
+# D-02: exactly one reqwest 0.13 in the tree. Feature set copied from brain-client; the ring TLS
+# provider is installed via the direct rustls dep below (reqwest uses rustls-no-provider).
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "json", "stream"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+git2 = "=0.21.0"
+rusqlite = { version = "0.41", features = ["bundled"] }
+uuid = { version = "1", features = ["v4"] }
+blake3 = "=1.8.7"
+notify = "8"
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "sync", "time", "macros", "net", "io-util"] }
+async-trait = "0.1"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+vault-fs = { path = "../vault-fs" }
+sync-crypto = { path = "../sync-crypto" }
+secrets = { path = "../secrets" }
+redact = { path = "../redact" }
+# D-01/D-02: reuse the hardened reqwest 0.13 client (SSRF/DNS-pin + no-follow) verbatim — the sync
+# client never hand-rolls an http client. `netpolicy::build_http_client` lives in brain-client.
+brain-client = { path = "../brain-client" }
+
+[dev-dependencies]
+sync-server = { path = "../sync-server" }
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json"] }
+tempfile = "3"
+tokio = { version = "1", features = ["full"] }

@@ -1,0 +1,174 @@
+name: release
+
+# Tag-only (a pushed v* tag, or a dispatch whose ref is a v* tag: release-please.yml starts it that way, because a tag made with
+# GITHUB_TOKEN does not trigger the push event). Signed+notarized+stapled+published ONLY when BOTH Apple and minisign secrets exist.
+# Every other secret combination (including Apple-only) builds unsigned artifacts and stays green.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      has_apple: ${{ steps.derive.outputs.has_apple }}
+      has_minisign: ${{ steps.derive.outputs.has_minisign }}
+      signed: ${{ steps.derive.outputs.signed }}
+    steps:
+      - name: derive secret presence (values are never printed)
+        id: derive
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          has_apple=false
+          if [ -n "$APPLE_CERTIFICATE" ] && [ -n "$APPLE_CERTIFICATE_PASSWORD" ] && [ -n "$APPLE_API_ISSUER" ] && [ -n "$APPLE_API_KEY" ] && [ -n "$APPLE_API_PRIVATE_KEY" ]; then has_apple=true; fi
+          has_minisign=false
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then has_minisign=true; fi
+          signed=false
+          if [ "$has_apple" = true ] && [ "$has_minisign" = true ]; then signed=true; fi
+          {
+            echo "has_apple=$has_apple"
+            echo "has_minisign=$has_minisign"
+            echo "signed=$signed"
+          } >> "$GITHUB_OUTPUT"
+          if [ "$signed" = true ]; then
+            echo "Path: SIGNED (sign + notarize + staple + publish)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Path: UNSIGNED fallback (has_apple=$has_apple has_minisign=$has_minisign)" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$has_apple" = true ] && [ "$has_minisign" != true ]; then
+              echo "WARNING: Apple secrets present but minisign key missing; building unsigned." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+
+  release-macos:
+    needs: preflight
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v'))
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            args: "--target aarch64-apple-darwin"
+          - runner: macos-15-intel
+            args: "--target x86_64-apple-darwin"
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: "1.90.0"
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: pnpm install --frozen-lockfile
+      - name: refuse dev updater key in a release
+        if: ${{ needs.preflight.outputs.has_minisign == 'true' }}
+        env:
+          RELEASE_AUDIT: "1"
+        run: node scripts/audit-updater-config.mjs
+      - name: write App Store Connect key
+        if: ${{ needs.preflight.outputs.has_apple == 'true' && needs.preflight.outputs.has_minisign == 'true' }}
+        env:
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+        run: |
+          umask 077
+          printf '%s' "$APPLE_API_PRIVATE_KEY" > "$RUNNER_TEMP/AuthKey.p8"
+          echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+      - name: export real minisign key
+        if: ${{ needs.preflight.outputs.has_minisign == 'true' }}
+        env:
+          MINISIGN_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          MINISIGN_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          {
+            echo "TAURI_SIGNING_PRIVATE_KEY<<LATTICE_EOF"
+            printf '%s\n' "$MINISIGN_KEY"
+            echo "LATTICE_EOF"
+            echo "TAURI_SIGNING_PRIVATE_KEY_PASSWORD<<LATTICE_EOF"
+            printf '%s\n' "$MINISIGN_PASSWORD"
+            echo "LATTICE_EOF"
+          } >> "$GITHUB_ENV"
+      - name: generate throwaway minisign key
+        if: ${{ needs.preflight.outputs.has_minisign != 'true' }}
+        run: |
+          pnpm tauri signer generate -w "$RUNNER_TEMP/throwaway.key" -p "" --ci
+          echo "TAURI_SIGNING_PRIVATE_KEY=$(cat "$RUNNER_TEMP/throwaway.key")" >> "$GITHUB_ENV"
+          echo "TAURI_SIGNING_PRIVATE_KEY_PASSWORD=" >> "$GITHUB_ENV"
+      - name: build, sign, notarize, publish to GitHub Releases
+        if: ${{ needs.preflight.outputs.has_apple == 'true' && needs.preflight.outputs.has_minisign == 'true' }}
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          owner: ${{ github.repository_owner }}
+          repo: ${{ github.event.repository.name }}
+          tagName: v__VERSION__
+          releaseName: "Lattice v__VERSION__"
+          releaseDraft: false
+          uploadUpdaterJson: true
+          args: ${{ matrix.args }}
+      - name: build UNSIGNED bundles (fallback)
+        if: ${{ !(needs.preflight.outputs.has_apple == 'true' && needs.preflight.outputs.has_minisign == 'true') }}
+        run: pnpm tauri build --bundles app,dmg ${{ matrix.args }}
+      - name: upload unsigned artifacts (workflow artifacts only, never published)
+        if: ${{ !(needs.preflight.outputs.has_apple == 'true' && needs.preflight.outputs.has_minisign == 'true') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-${{ matrix.runner }}
+          path: |
+            src-tauri/target/*/release/bundle/macos/*.app.tar.gz*
+            src-tauri/target/*/release/bundle/dmg/*.dmg
+      - name: unsigned build notice
+        if: ${{ !(needs.preflight.outputs.has_apple == 'true' && needs.preflight.outputs.has_minisign == 'true') }}
+        run: |
+          echo "UNSIGNED build: add Apple secrets to enable DIST-01 signing" >> "$GITHUB_STEP_SUMMARY"
+      - name: verify signed artifacts
+        if: ${{ needs.preflight.outputs.has_apple == 'true' && needs.preflight.outputs.has_minisign == 'true' }}
+        run: |
+          set -euo pipefail
+          APP="$(find src-tauri/target -name 'Lattice.app' -path '*release/bundle/macos*' | head -1)"
+          DMG="$(find src-tauri/target -name '*.dmg' -path '*release/bundle/dmg*' | head -1)"
+          SIG="$(find src-tauri/target -name '*.app.tar.gz.sig' | head -1)"
+          bash scripts/verify-signed-artifacts.sh "$APP" "$DMG" "$SIG"
+      - name: published feed is reachable unauthenticated
+        if: ${{ needs.preflight.outputs.has_apple == 'true' && needs.preflight.outputs.has_minisign == 'true' }}
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/${{ github.repository }}/releases/latest/download/latest.json" -o latest.json
+          node -e "const j=JSON.parse(require('fs').readFileSync('latest.json','utf8'));if(!j.version||!j.platforms)process.exit(1)"
+
+  verify-published-update:
+    if: github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: fetch the public feed unauthenticated
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/${{ github.repository }}/releases/latest/download/latest.json" -o latest.json
+          node -e "const j=JSON.parse(require('fs').readFileSync('latest.json','utf8'));if(!j.version||!j.platforms)process.exit(1);console.log('feed version',j.version)"

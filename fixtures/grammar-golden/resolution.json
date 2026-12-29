@@ -1,0 +1,196 @@
+{
+ "files": [
+  "Home.md",
+  "A/Twin.md",
+  "B/Twin.md",
+  "Notes/Alpha.md",
+  "Notes/Idea.md",
+  "Notes/Mixed Case.md",
+  "Projects/Alpha.md",
+  "Projects/Plan.md",
+  "Projects/Deep/Alpha.md",
+  "Projects/Deep/Gamma.md",
+  "Archive/Zeta.md",
+  "Archive/Old/Zeta.md",
+  "Images/img.png",
+  "docs/Spec.pdf",
+  "Canvas/Board.canvas"
+ ],
+ "cases": [
+  {
+   "id": "unique-basename",
+   "source": "Home.md",
+   "linktext": "Idea",
+   "expect": "Notes/Idea.md",
+   "note": ""
+  },
+  {
+   "id": "md-ext-optional",
+   "source": "Home.md",
+   "linktext": "Idea.md",
+   "expect": "Notes/Idea.md",
+   "note": ""
+  },
+  {
+   "id": "full-path-no-ext",
+   "source": "Home.md",
+   "linktext": "Notes/Idea",
+   "expect": "Notes/Idea.md",
+   "note": ""
+  },
+  {
+   "id": "full-path-with-ext",
+   "source": "Home.md",
+   "linktext": "Projects/Alpha.md",
+   "expect": "Projects/Alpha.md",
+   "note": "full path beats ambiguous basename"
+  },
+  {
+   "id": "full-path-ambiguous-basename",
+   "source": "Home.md",
+   "linktext": "Projects/Alpha",
+   "expect": "Projects/Alpha.md",
+   "note": ""
+  },
+  {
+   "id": "heading-subpath-stripped",
+   "source": "Home.md",
+   "linktext": "Idea#Heading",
+   "expect": "Notes/Idea.md",
+   "note": ""
+  },
+  {
+   "id": "block-subpath-stripped",
+   "source": "Home.md",
+   "linktext": "Idea#^blk",
+   "expect": "Notes/Idea.md",
+   "note": ""
+  },
+  {
+   "id": "same-note-subpath",
+   "source": "Notes/Idea.md",
+   "linktext": "#Heading",
+   "expect": "Notes/Idea.md",
+   "note": "empty linkpath resolves to the source"
+  },
+  {
+   "id": "ambiguous-from-root-shortest",
+   "source": "Home.md",
+   "linktext": "Alpha",
+   "expect": "Notes/Alpha.md",
+   "note": "no shared folder with any candidate: shortest path wins"
+  },
+  {
+   "id": "closest-to-source",
+   "source": "Projects/Deep/Gamma.md",
+   "linktext": "Alpha",
+   "expect": "Projects/Deep/Alpha.md",
+   "note": "longest shared folder prefix"
+  },
+  {
+   "id": "closest-tie-shortest",
+   "source": "Projects/Plan.md",
+   "linktext": "Alpha",
+   "expect": "Projects/Alpha.md",
+   "note": "Projects/ and Projects/Deep/ share 1 folder: shortest path"
+  },
+  {
+   "id": "closest-same-folder",
+   "source": "Notes/Idea.md",
+   "linktext": "Alpha",
+   "expect": "Notes/Alpha.md",
+   "note": ""
+  },
+  {
+   "id": "shortest-path-tiebreak",
+   "source": "Home.md",
+   "linktext": "Zeta",
+   "expect": "Archive/Zeta.md",
+   "note": ""
+  },
+  {
+   "id": "lexicographic-final-tiebreak",
+   "source": "Home.md",
+   "linktext": "Twin",
+   "expect": "A/Twin.md",
+   "note": "equal prefix, equal length: lexicographic"
+  },
+  {
+   "id": "case-insensitive-basename",
+   "source": "Notes/Idea.md",
+   "linktext": "alpha",
+   "expect": "Notes/Alpha.md",
+   "note": "Obsidian linkpaths are case-insensitive"
+  },
+  {
+   "id": "case-insensitive-path",
+   "source": "Home.md",
+   "linktext": "notes/idea",
+   "expect": "Notes/Idea.md",
+   "note": ""
+  },
+  {
+   "id": "basename-with-space",
+   "source": "Home.md",
+   "linktext": "mixed case",
+   "expect": "Notes/Mixed Case.md",
+   "note": ""
+  },
+  {
+   "id": "attachment-basename",
+   "source": "Home.md",
+   "linktext": "img.png",
+   "expect": "Images/img.png",
+   "note": ""
+  },
+  {
+   "id": "attachment-path",
+   "source": "Home.md",
+   "linktext": "Images/img.png",
+   "expect": "Images/img.png",
+   "note": ""
+  },
+  {
+   "id": "attachment-pdf",
+   "source": "Notes/Idea.md",
+   "linktext": "Spec.pdf",
+   "expect": "docs/Spec.pdf",
+   "note": ""
+  },
+  {
+   "id": "attachment-needs-extension",
+   "source": "Home.md",
+   "linktext": "img",
+   "expect": null,
+   "note": "non-md files only match with their extension"
+  },
+  {
+   "id": "canvas-with-extension",
+   "source": "Home.md",
+   "linktext": "Board.canvas",
+   "expect": "Canvas/Board.canvas",
+   "note": ""
+  },
+  {
+   "id": "canvas-needs-extension",
+   "source": "Home.md",
+   "linktext": "Board",
+   "expect": null,
+   "note": ""
+  },
+  {
+   "id": "unresolved",
+   "source": "Home.md",
+   "linktext": "Nope",
+   "expect": null,
+   "note": ""
+  },
+  {
+   "id": "unresolved-path",
+   "source": "Home.md",
+   "linktext": "Notes/Nope",
+   "expect": null,
+   "note": ""
+  }
+ ]
+}

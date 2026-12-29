@@ -1,0 +1,7 @@
+{
+  "rules": {
+    "valid-links": "error",
+    "frontmatter-present": "warning",
+    "tags-type": "off"
+  }
+}

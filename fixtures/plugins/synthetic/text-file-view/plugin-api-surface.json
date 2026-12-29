@@ -1,0 +1,10 @@
+{
+  "exports": [
+    "Plugin",
+    "TextFileView"
+  ],
+  "instanceMembers": [],
+  "requireTargets": [
+    "obsidian"
+  ]
+}

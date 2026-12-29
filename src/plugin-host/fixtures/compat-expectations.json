@@ -1,0 +1,63 @@
+{
+  "_comment": "Committed per-plugin compat expectations (05-VALIDATION §7). Keyed by curated id. 'status' is the honest target against the pinned sha256 at API 1.14.4 (D-12/D-13). 'proven' records which plan proved it end-to-end; plugins not yet executed carry their target with proven:false and are proven by 05-15/16/17. Do not relitigate statuses here — they come from 05-LOCKED-DECISIONS.",
+  "api": "1.14.4",
+  "data-files-editor": {
+    "status": "works",
+    "version": "1.4.0",
+    "sha256": "e30cf8dfb7a667ecbddce6e91e9da1d088b2f1b92b79920b74d25e7153acaca4",
+    "api": "1.14.4",
+    "proven": "05-14",
+    "note": "Walking skeleton. Loads via lattice-plugin:// loader, onload completes, registers its TextFileView for json/yaml/xml/txt, opens a .json file in-view, edits round-trip via vault.modify (sha/WriteLog). Lint runs in a Blob-URL worker blocked by CSP -> lint degrades, editing still works; worker-src blob: NOT added (D-02, T-05-14-2)."
+  },
+  "project-manager": {
+    "status": "works",
+    "version": "2.5.2",
+    "sha256": "01923b1167cb6ddef60700b6f481a4dcdac16bb9884681b14d2fffcf096e69e0",
+    "api": "1.14.4",
+    "proven": "05-15",
+    "note": "Proven end-to-end in 05-15 (dotpm 2.5.2): onload completes, 6 ItemViews register, Modal/Menu render, fileManager.processFrontMatter edits byte-stably via the 01-15 yaml CST splice, vault.process/cachedRead + metadataCache work. Bundled Temporal fallback proven in the Temporal-ABSENT system WKWebView via the 05-01 --plugin-selftest (NOT Playwright, whose WebKit has Temporal). Local HTTP API loud-unsupported: window.require is undefined by design, so enabling it throws a clean Error (off by default, localApiEnabled:false)."
+  },
+  "obsidian-git": {
+    "status": "partial",
+    "version": "2.41.1",
+    "sha256": "5cf57c38e2ababa0dea270c73961f93eacba74799588d35f1053014f91f4ed9d",
+    "api": "1.14.4",
+    "proven": "05-16",
+    "supported": [
+      "status, stage/unstage, commit, pull, push via the system git CLI (plugin_exec broker, D-08)",
+      "SimpleGit manager selected because Platform.isDesktopApp=true (useSimpleGit = Platform.isDesktopApp, D-13)",
+      "FileSystemAdapter.getBasePath() resolves; branch status bar + history list render; CM6 extensions + 5 views register",
+      "Node builtins polyfilled: fs(statSync/existsSync from the preflight snapshot), fs/promises, path, os, util, events over the brokers; child_process.spawn('git') streamed over plugin_exec; process scrubbed; Buffer lazy (buffer@6.0.3)"
+    ],
+    "reasons": [
+      "askpass credential flow UNSUPPORTED by design (D-08): env scrubbed (GIT_ASKPASS/SSH_ASKPASS/GIT_SSH_COMMAND dropped), GIT_TERMINAL_PROMPT=0; auth relies on the user's credential helper / ssh-agent (owner config disablePush:true)",
+      "diff/hunk/line-author views rely on bundled Hogan templates that call `new Function`, blocked by the shipping CSP (script-src 'self', no 'unsafe-eval', D-02)",
+      "window.electron.shell.showItemInFolder unsupported (the vault adapter is not a FileSystemAdapter instance, so the 'show in system explorer' menu item is never added; Lattice is Tauri, not Electron)",
+      "sync fs.statSync/existsSync (from @kwsites/file-exists) are served ONLY from the activation preflight snapshot (vault base dir, .git, git path); every other sync fs call throws UnsupportedApiError (Pitfall 6)",
+      "fs/promises.stat/appendFile/copyFile have no plugin_fs broker backing and throw loudly (never a silent wrong shape)",
+      "a concurrently running Obsidian with the same auto-backup config would double-commit (owner config: auto-backup after file change)"
+    ],
+    "note": "Target per D-08/D-12; proven end-to-end in 05-16 against a REAL temp git repo (system git 2.50.1 at /usr/bin/git): status/stage/commit/push/pull through the child_process->plugin_exec broker, and the unmodified 2.41.1 bundle loads, selects SimpleGit, reaches gitReady and its gitManager.status() reflects the real repo. Honest `partial` for the reasons recorded above."
+  },
+  "obsidian-icon-folder": {
+    "status": "partial",
+    "version": "2.14.7",
+    "sha256": "b68bcfd318d678892f671736e54396fd72414180736e58f164fb17a3f72a22e1",
+    "api": "1.14.4",
+    "proven": "05-17",
+    "supported": [
+      "the unmodified 2.14.7 bundle loads and onload() completes; migrates + saves settings to data.json via plugin_data on load (NEVER a note file — bytes-stable green, D-09)",
+      "settings tab renders via display(); registers a settings tab, markdown post-processors (in-note icons), an EditorSuggest, and editor extensions (editor-title icons, reading editorInfoField/editorLivePreviewField from 05-12)",
+      "getIcon/getIconIds render bundled SVGs (SVG DOM, no HTML sink in shim code, L-09); requireApiVersion('1.7.2')=true + loadIfDeferred() resolves immediately (1.7.2 deferred-views compat extension)",
+      "app.internalPlugins.getPluginById('file-explorer'|'bookmarks') -> {enabled:true} (sanctioned compat extension, 05-11/05-17); every other core id -> {enabled:false}, never a silent undefined",
+      "requestUrl (icon-pack download) routes through the plugin_http broker carrying the activation token (D-07: SSRF/DNS-pinned + per-plugin host allow-list + net grant, enforced in Rust); a disallowed host is DENIED loudly",
+      "vault.adapter.list (icon-pack dir scan) wired over plugin_fs; vault.adapter.exists/mkdir brokered"
+    ],
+    "reasons": [
+      "the private file-explorer DOM facade is DEFERRED (D-10): leaf.view.fileItems[path] and leaf.tabHeaderInnerIconEl are undocumented and FAIL LOUDLY (UnsupportedApiError), never a silent half-facade. It is the one place the shim would grow open-endedly, and Lattice's native explorer already draws folder icons -> enabling it would double-draw",
+      "because Lattice exposes no Obsidian `file-explorer` view leaf, icon-folder's explorer-injection path finds no leaf and no-ops (no double-draw) — consistent with 'run any plugin is never the release gate'",
+      "in-note icons and the EditorSuggest are proven at the shim-mechanism level (the plugin registers them and the icon primitives render); Lattice's reading view / editor do not yet AUTO-invoke registered markdown post-processors / editor suggests (those PluginHost sinks are unwired in the convergence host, owned by a later integration plan) — this is NOT the D-10 explorer facade"
+    ],
+    "note": "Target per D-10/D-12; proven end-to-end in 05-17 against the REAL pinned bundle (sha256 b68bcfd3…, verified). Honest `partial`: the explorer DOM facade is deferred and loud, everything else in the supported list works."
+  }
+}

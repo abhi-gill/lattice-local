@@ -1,0 +1,14 @@
+{
+  "provenance": "synthetic-read-tools",
+  "_comment": "A gbrain-like brain that offers some of the brain_read allowlisted tools (and deliberately NOT get_tags), plus a write tool. No secrets.",
+  "serverInfo": { "name": "readtools-fixture", "version": "0.0.0" },
+  "tools": [
+    { "name": "search", "description": "Keyword search over brain pages.", "inputSchema": { "type": "object", "properties": { "query": { "type": "string" }, "limit": { "type": "integer" } }, "required": ["query"] }, "annotations": { "readOnlyHint": true } },
+    { "name": "whoami", "description": "Describe the calling identity.", "inputSchema": { "type": "object", "properties": {} }, "annotations": { "readOnlyHint": true } },
+    { "name": "get_brain_identity", "description": "Identity of this brain.", "inputSchema": { "type": "object", "properties": {} }, "annotations": { "readOnlyHint": true } },
+    { "name": "schema_stats", "description": "Counts per page type.", "inputSchema": { "type": "object", "properties": { "type": { "type": "string" } } }, "annotations": { "readOnlyHint": true } },
+    { "name": "put_page", "description": "Replace an entire page.", "inputSchema": { "type": "object", "properties": { "slug": { "type": "string" }, "content": { "type": "string" } }, "required": ["slug", "content"] }, "annotations": { "readOnlyHint": false, "destructiveHint": true } }
+  ],
+  "resources": [],
+  "prompts": []
+}

@@ -1,0 +1,37 @@
+{"v":1,"id":"m1793664000000-0","ts":"2026-11-03T00:00:00.000Z","kind":"collector.start","src":"mac","fleet":null,"collector":"m1793664000000","app":"0.2.0","every":21600}
+{"v":1,"id":"m1793664000000-1","ts":"2026-11-03T00:00:00.000Z","kind":"fleet.service","src":"mac","fleet":"acme","client":"acme","base":true,"active":true}
+{"v":1,"id":"m1793664000000-2","ts":"2026-11-03T00:00:00.000Z","kind":"brain.reachable","src":"mac","fleet":"acme","client":"acme","base":true,"brain":"acme-brain","reachable":true}
+{"v":1,"id":"m1793664000000-3","ts":"2026-11-03T00:00:00.000Z","kind":"agent.state","src":"mac","fleet":"acme","client":"acme","base":true,"agent":"orchestrator","from":null,"to":"idle"}
+{"v":1,"id":"m1793664000000-4","ts":"2026-11-03T00:00:00.000Z","kind":"agent.state","src":"mac","fleet":"acme","client":"acme","base":true,"agent":"junior-dev-1","from":null,"to":"working"}
+{"v":1,"id":"m1793664000000-5","ts":"2026-11-03T00:00:00.000Z","kind":"fleet.service","src":"mac","fleet":"globex","client":"globex","base":true,"active":true}
+{"v":1,"id":"m1793664000000-6","ts":"2026-11-03T00:00:00.000Z","kind":"brain.reachable","src":"mac","fleet":"globex","client":"globex","base":true,"brain":"globex-brain","reachable":true}
+{"v":1,"id":"m1793664000000-7","ts":"2026-11-03T00:00:00.000Z","kind":"agent.state","src":"mac","fleet":"globex","client":"globex","base":true,"agent":"orchestrator","from":null,"to":"idle"}
+{"v":1,"id":"gh:release:example/acme-pod:v1.3.0","ts":"2026-10-28T16:00:00.000Z","kind":"release.published","src":"github","fleet":"acme","client":"acme","base":true,"repo":"example/acme-pod","tag":"v1.3.0","prerelease":false}
+{"v":1,"id":"m1793664000000-8","ts":"2026-11-03T02:10:00.000Z","kind":"agent.state","src":"mac","fleet":"acme","client":"acme","agent":"junior-dev-1","from":"working","to":"blocked"}
+{"v":1,"id":"m1793664000000-9","ts":"2026-11-03T03:40:00.000Z","kind":"agent.state","src":"mac","fleet":"acme","client":"acme","agent":"junior-dev-1","from":"blocked","to":"working"}
+{"v":1,"id":"m1793664000000-10","ts":"2026-11-03T06:00:00.000Z","kind":"collector.heartbeat","src":"mac","fleet":null,"collector":"m1793664000000"}
+{"v":1,"id":"m1793664000000-11","ts":"2026-11-03T07:15:00.000Z","kind":"bridge.read","src":"mac","fleet":null,"ok":false,"error":"ssh-unreachable"}
+{"v":1,"id":"m1793664000000-12","ts":"2026-11-03T07:45:00.000Z","kind":"bridge.read","src":"mac","fleet":null,"ok":true}
+{"v":1,"id":"git:0000000000000000000000000000000000000c01:PM/Acme Board:ACME-12","ts":"2026-11-03T09:05:00.000Z","kind":"ticket.status","src":"git","fleet":"acme","client":"acme","board":"PM/Acme Board","ticket":"ACME-12","from":"in-progress","to":"review"}
+{"v":1,"id":"git:0000000000000000000000000000000000000c02:PM/Acme Board:ACME-12","ts":"2026-11-03T10:30:00.000Z","kind":"ticket.status","src":"git","fleet":"acme","client":"acme","board":"PM/Acme Board","ticket":"ACME-12","from":"review","to":"done"}
+{"v":1,"id":"git:0000000000000000000000000000000000000c02:PM/Acme Board:ACME-14","ts":"2026-11-03T10:30:00.000Z","kind":"ticket.status","src":"git","fleet":"acme","client":"acme","board":"PM/Acme Board","ticket":"ACME-14","from":"todo","to":"in-progress"}
+{"v":1,"id":"m1793664000000-13","ts":"2026-11-03T11:00:00.000Z","kind":"agent.state","src":"mac","fleet":"acme","client":"acme","agent":"orchestrator","from":"idle","to":"blocked"}
+{"v":1,"id":"m1793664000000-14","ts":"2026-11-03T12:00:00.000Z","kind":"collector.heartbeat","src":"mac","fleet":null,"collector":"m1793664000000"}
+{"v":1,"id":"gh:release:example/acme-pod:v1.4.0","ts":"2026-11-03T12:20:00.000Z","kind":"release.published","src":"github","fleet":"acme","client":"acme","repo":"example/acme-pod","tag":"v1.4.0","prerelease":false}
+{"v":1,"id":"gh:deploy:example/acme-pod:1001","ts":"2026-11-03T12:30:00.000Z","kind":"deploy.status","src":"github","fleet":"acme","client":"acme","repo":"example/acme-pod","env":"staging","tag":"v1.4.0","state":"success"}
+{"v":1,"id":"m1793664000000-15","ts":"2026-11-03T13:00:00.000Z","kind":"collector.stop","src":"mac","fleet":null,"collector":"m1793664000000","reason":"quit"}
+{"v":1,"id":"m1793736000000-0","ts":"2026-11-03T20:00:00.000Z","kind":"collector.start","src":"mac","fleet":null,"collector":"m1793736000000","app":"0.2.0","every":21600}
+{"v":1,"id":"m1793736000000-1","ts":"2026-11-03T20:00:00.000Z","kind":"fleet.service","src":"mac","fleet":"acme","client":"acme","base":true,"active":true}
+{"v":1,"id":"m1793736000000-2","ts":"2026-11-03T20:00:00.000Z","kind":"brain.reachable","src":"mac","fleet":"acme","client":"acme","base":true,"brain":"acme-brain","reachable":false}
+{"v":1,"id":"m1793736000000-3","ts":"2026-11-03T20:00:00.000Z","kind":"agent.state","src":"mac","fleet":"acme","client":"acme","base":true,"agent":"orchestrator","from":null,"to":"blocked"}
+{"v":1,"id":"m1793736000000-4","ts":"2026-11-03T20:00:00.000Z","kind":"agent.state","src":"mac","fleet":"acme","client":"acme","base":true,"agent":"junior-dev-1","from":null,"to":"working"}
+{"v":1,"id":"m1793736000000-5","ts":"2026-11-03T20:00:00.000Z","kind":"fleet.service","src":"mac","fleet":"globex","client":"globex","base":true,"active":false}
+{"v":1,"id":"m1793736000000-6","ts":"2026-11-03T20:00:00.000Z","kind":"brain.reachable","src":"mac","fleet":"globex","client":"globex","base":true,"brain":"globex-brain","reachable":true}
+{"v":1,"id":"m1793736000000-7","ts":"2026-11-03T20:00:00.000Z","kind":"agent.state","src":"mac","fleet":"globex","client":"globex","base":true,"agent":"orchestrator","from":null,"to":"idle"}
+{"v":1,"id":"git:0000000000000000000000000000000000000c03:PM/Acme Board:ACME-14","ts":"2026-11-03T15:00:00.000Z","kind":"ticket.status","src":"git","fleet":"acme","client":"acme","board":"PM/Acme Board","ticket":"ACME-14","from":"in-progress","to":"review"}
+{"v":1,"id":"git:0000000000000000000000000000000000000c03:PM/Acme Board:ACME-14","ts":"2026-11-03T15:00:00.000Z","kind":"ticket.status","src":"git","fleet":"acme","client":"acme","board":"PM/Acme Board","ticket":"ACME-14","from":"in-progress","to":"review"}
+{"v":1,"id":"m1793736000000-8","ts":"2026-11-03T22:00:00.000Z","kind":"fleet.service","src":"mac","fleet":"globex","client":"globex","active":true}
+{"v":1,"id":"m1793736000000-9","ts":"2026-11-03T23:00:00.000Z","kind":"agent.state","src":"mac","fleet":"acme","client":"acme","agent":"orchestrator","from":"blocked","to":"idle"}
+{"v":1,"id":"m1793736000000-10","ts":"2026-11-03T23:10:00.000Z","kind":"cost.sample","src":"mac","fleet":"acme","client":"acme","usd":1.25}
+{"v":2,"id":"m0-0","ts":"2026-11-03T23:20:00.000Z","kind":"agent.state","src":"mac","fleet":"acme"}
+{"v":1,"id":"m1793736000000-99","ts":"2026-11-03T23:30:00.000Z","kind":"agent.st

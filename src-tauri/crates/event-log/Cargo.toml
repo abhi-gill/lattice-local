@@ -1,0 +1,10 @@
+[package]
+name = "event-log"
+version = "0.1.0"
+description = "The Mac event collector (LCC-19, design docs/design/event-history.md): state diffs to weekly JSONL files. No dependencies."
+edition.workspace = true
+rust-version.workspace = true
+
+# Deliberately no dependencies: lines are built from validated, fixed-alphabet values, so no JSON library is needed, and
+# the calendar arithmetic is a few lines of integer math. The Tauri glue (src-tauri/src/events.rs) is the only caller.
+[dependencies]

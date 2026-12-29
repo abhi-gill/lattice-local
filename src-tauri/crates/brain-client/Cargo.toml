@@ -1,0 +1,38 @@
+[package]
+name = "brain-client"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+rmcp = { version = "=3.7.0", default-features = false, features = ["client", "reqwest-tls-no-provider", "transport-streamable-http-client-reqwest", "transport-child-process", "auth"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "json", "stream"] }
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "sync", "time", "macros", "net", "io-util", "process"] }
+futures = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tracing = "0.1"
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+sha2 = "0.11"
+rusqlite = { version = "0.41", features = ["bundled"] }
+secrecy = "0.10"
+async-trait = "0.1"
+# already in the lock graph via hyper-rustls; direct dep only to install the ring default provider
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+secrets = { path = "../secrets" }
+redact = { path = "../redact" }
+
+[features]
+# Negative-control mutations (plan 04-26); off by default, forbidden in any default set (audit R9).
+neg_shared_header = []
+neg_shared_cache = []
+neg_follow_redirect = []
+neg_log_secret = []
+neg_stdio_inherit_env = []
+
+[dev-dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json"] }
+tempfile = "3"
+tokio = { version = "1", features = ["full"] }

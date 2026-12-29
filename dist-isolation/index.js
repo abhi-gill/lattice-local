@@ -1,0 +1,142 @@
+// Tauri isolation hook. Classic script (no ES modules). No network APIs.
+// Keep ALLOWED in sync with src-tauri/commands.list (plan 08 asserts equality).
+(function () {
+  var ALLOWED = [
+    "app_info",
+    "vault_open_dialog",
+    "vault_list",
+    "vault_read",
+    "vault_write",
+    "secret_set",
+    "secret_exists",
+    "secret_delete",
+    "update_check",
+    "update_apply",
+    "vault_tree",
+    "vault_create",
+    "vault_mkdir",
+    "vault_rename",
+    "vault_trash",
+    "vault_info",
+    "vault_reopen_last",
+    "app_state_get",
+    "app_state_set",
+    "index_snapshot",
+    "open_external",
+    "fleet_cached",
+    "fleet_refresh_now",
+    "herd_agent_view",
+    "herd_agent_explain",
+    "herd_open_in_warp",
+    "fleet_open_in_warp",
+    "local_herd_config_get",
+    "local_herd_config_set",
+    "local_herd_config_sync",
+    "local_herd_create",
+    "local_herd_action",
+    "local_herd_inbox_read",
+    "local_herd_brain_set",
+    "notifications_get",
+    "notifications_server_set",
+    "notifications_channel_set",
+    "notifications_test",
+    "notifications_simulate_blocked",
+    "notifier_status",
+    "events_week",
+    "notifier_config_write",
+    "search_vault",
+    "search_cancel",
+    "bookmarks_load",
+    "bookmarks_save",
+    "history_list",
+    "history_read",
+    "history_snapshot",
+    "brain_preset_list",
+    "brain_list",
+    "brain_add",
+    "brain_update",
+    "brain_remove",
+    "brain_set_credential",
+    "brain_clear_credential",
+    "brain_connect",
+    "brain_disconnect",
+    "brain_test_connection",
+    "brain_capabilities",
+    "brain_slot_set",
+    "brain_search",
+    "brain_search_cancel",
+    "brain_recall",
+    "brain_pages_list",
+    "brain_page_get",
+    "brain_skills_list",
+    "brain_skill_get",
+    "brain_remember",
+    "brain_queue_list",
+    "brain_queue_retry",
+    "brain_queue_discard",
+    "brain_oauth_begin",
+    "brain_oauth_cancel",
+    "brain_read",
+    "brain_public_info",
+    "plugin_list",
+    "plugin_install",
+    "plugin_activate",
+    "plugin_deactivate",
+    "plugin_grants_get",
+    "plugin_grants_set",
+    "plugin_fs",
+    "plugin_data",
+    "plugin_exec",
+    "plugin_http",
+    "sync_status",
+    "sync_provider_list",
+    "sync_provider_set",
+    "sync_provider_remove",
+    "sync_start",
+    "sync_pause",
+    "sync_now",
+    "sync_conflicts_list",
+    "sync_e2e_enable",
+    "sync_e2e_status",
+    "sync_recover",
+    "sync_device_enroll",
+    "auth_status",
+    "auth_account_create",
+    "auth_account_login",
+    "auth_logout",
+    "auth_preset_list",
+    "auth_provider_set",
+    "auth_provider_remove",
+    "auth_oauth_begin",
+    "auth_oauth_cancel",
+    "dashboard_status",
+    "dashboard_url_set",
+    "dashboard_password_set",
+    "dashboard_password_clear",
+    "dashboard_get",
+    "dashboard_refresh",
+    "dashboard_history",
+    "dashboard_list",
+  ];
+  var EVENT_PLUGIN = ["plugin:event|listen", "plugin:event|unlisten"];
+
+  window.__TAURI_ISOLATION_HOOK__ = function (payload) {
+    if (payload === null || typeof payload !== "object") {
+      throw new Error("isolation: payload must be an object");
+    }
+    var cmd = payload.cmd;
+    if (typeof cmd !== "string") {
+      throw new Error("isolation: missing cmd");
+    }
+    if (cmd.indexOf("plugin:") === 0) {
+      if (EVENT_PLUGIN.indexOf(cmd) === -1) {
+        throw new Error("isolation: plugin command not allowed: " + cmd);
+      }
+      return payload;
+    }
+    if (ALLOWED.indexOf(cmd) === -1) {
+      throw new Error("isolation: command not allowed: " + cmd);
+    }
+    return payload;
+  };
+})();

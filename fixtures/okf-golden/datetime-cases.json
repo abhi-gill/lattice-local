@@ -1,0 +1,282 @@
+{
+  "nodeMajor": 22,
+  "regex": "/^\\d{4}-\\d{2}-\\d{2}(?:[T ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:Z|[+-]\\d{2}:?\\d{2})?)?$/",
+  "cases": [
+    {
+      "value": "2026-01-01",
+      "valid": true
+    },
+    {
+      "value": "2026-02-30",
+      "valid": true
+    },
+    {
+      "value": "2026-02-29",
+      "valid": true
+    },
+    {
+      "value": "2024-02-29",
+      "valid": true
+    },
+    {
+      "value": "2026-04-31",
+      "valid": true
+    },
+    {
+      "value": "2026-13-01",
+      "valid": false
+    },
+    {
+      "value": "2026-00-10",
+      "valid": false
+    },
+    {
+      "value": "2026-01-32",
+      "valid": false
+    },
+    {
+      "value": "2026-01-00",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01T00:00",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01T00:00:00",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01T00:00:00Z",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01T00:00Z",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01T23:59:59Z",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01T24:00:00",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01T24:00:00Z",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01T24:00:00.000Z",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01T24:00:01",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01T24:01:00",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01T25:00:00",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01T00:60:00",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01T00:00:60",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01T00:59:59",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01T00:00:59",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01T00:00:00+00:00",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01T00:00:00+23:59",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01T00:00:00+24:00",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01T00:00:00+25:00",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01T00:00:00-24:00",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01T00:00:00+05:30",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01T00:00:00+0530",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01T00:00:00-0100",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01T00:00:00+05:60",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01T00:00:00+0560",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01T00:00:00+2400",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01 00:00",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01 00:00:00",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01 00:00:00Z",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01 00:00:00+05:30",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01T00:00:00.1Z",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01T00:00:00.123Z",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01T00:00:00.123456789Z",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01T00:00:00.Z",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01T00:00:00.5",
+      "valid": true
+    },
+    {
+      "value": "2026-01-01T00:00.5",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01T00:00:00,5Z",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01t00:00:00Z",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01T00:00:00z",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01T0:00:00Z",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01T00:00:00 Z",
+      "valid": false
+    },
+    {
+      "value": "",
+      "valid": false
+    },
+    {
+      "value": " ",
+      "valid": false
+    },
+    {
+      "value": " 2026-01-01",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01 ",
+      "valid": false
+    },
+    {
+      "value": "2026-1-1",
+      "valid": false
+    },
+    {
+      "value": "26-01-01",
+      "valid": false
+    },
+    {
+      "value": "20260101",
+      "valid": false
+    },
+    {
+      "value": "2026/01/01",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01T",
+      "valid": false
+    },
+    {
+      "value": "0000-01-01",
+      "valid": true
+    },
+    {
+      "value": "0001-01-01T00:00:00Z",
+      "valid": true
+    },
+    {
+      "value": "9999-12-31T23:59:59Z",
+      "valid": true
+    },
+    {
+      "value": "10000-01-01",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01Z",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01+00:00",
+      "valid": false
+    },
+    {
+      "value": "1999-12-31T00:00:00Z",
+      "valid": true
+    },
+    {
+      "value": "2100-01-02T00:00:00Z",
+      "valid": true
+    },
+    {
+      "value": "yesterday",
+      "valid": false
+    },
+    {
+      "value": "2026-01-01T00:00:00ZZ",
+      "valid": false
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+[package]
+name = "fleet-events"
+version = "0.1.0"
+description = "Real-time fleet events (LCC-25): the stream line parser, reconnect/backoff rules, poll cadence and a driver over a small Io trait. No process or network code."
+edition.workspace = true
+rust-version.workspace = true
+
+# serde_json is already a dependency of the app (and of other crates in this workspace), so Cargo.lock gains only this path crate.
+[dependencies]
+serde_json = "1"
+
+# Only the race test uses these two plain-logic crates, to run the real tracker and the real event-log collector against the merge step.
+[dev-dependencies]
+event-log = { path = "../event-log" }
+fleet-alerts = { path = "../fleet-alerts" }

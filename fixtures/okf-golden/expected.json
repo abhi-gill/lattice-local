@@ -1,0 +1,1171 @@
+{
+  "fixedNow": "2026-10-25T12:00:00.000Z",
+  "oracleRef": "5565ba97060dad80251903c88d476c23f52050a6",
+  "ruleIds": [
+    "frontmatter-present",
+    "frontmatter-parseable",
+    "type-required",
+    "recommended-title",
+    "recommended-description",
+    "tags-type",
+    "index-frontmatter",
+    "index-version-key",
+    "recommended-index",
+    "recommended-log",
+    "log-date-format",
+    "log-date-order",
+    "valid-links",
+    "prefer-absolute-links",
+    "okf-version-declared",
+    "okf-version-supported",
+    "okf-version-format",
+    "recommended-generated",
+    "generated-shape",
+    "verified-shape",
+    "status-value",
+    "stale-after-format",
+    "content-stale",
+    "sources-shape",
+    "footnote-source-id",
+    "legacy-timestamp",
+    "legacy-citations"
+  ],
+  "vaults": {
+    "vault": {
+      "diagnostics": [
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "_under.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "frontmatter-parseable",
+          "severity": "error",
+          "message": "Frontmatter could not be parsed as YAML: Unresolved alias (the anchor must be set before the alias): nope",
+          "filePath": "alias-undefined.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "alias.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "alpha.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "frontmatter-parseable",
+          "severity": "error",
+          "message": "Frontmatter could not be parsed as YAML: Flow sequence in block collection must be sufficiently indented and end with a ] at line 1, column 16:\n\ntype: [unclosed\n               ^\n",
+          "filePath": "bad-yaml.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "bom-no-type.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "type-required",
+          "severity": "error",
+          "message": "Frontmatter is missing the required `type` field.",
+          "filePath": "bom-no-type.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "bom.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "crlf.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "tags-type",
+          "severity": "warning",
+          "message": "`tags` should be a YAML list, e.g. `tags: [analytics, customer]`.",
+          "filePath": "crlf.md",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "ruleId": "valid-links",
+          "severity": "warning",
+          "message": "Cross-link `crlf-missing.md` does not resolve to a file in the bundle.",
+          "filePath": "crlf.md",
+          "line": 6,
+          "column": 1
+        },
+        {
+          "ruleId": "frontmatter-parseable",
+          "severity": "error",
+          "message": "Frontmatter could not be parsed as YAML: Unterminated frontmatter block (missing closing `---`).",
+          "filePath": "dots-close.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "frontmatter-parseable",
+          "severity": "error",
+          "message": "Frontmatter could not be parsed as YAML: Map keys must be unique at line 2, column 1:\n\ntype: note\ntype: other\n^\n",
+          "filePath": "dup-keys.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "empty-fm.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "type-required",
+          "severity": "error",
+          "message": "Frontmatter is missing the required `type` field.",
+          "filePath": "empty-fm.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "frontmatter-present",
+          "severity": "error",
+          "message": "Concept document has no YAML frontmatter block. Every non-reserved `.md` file must start with `---`.",
+          "filePath": "fence-trailing-space.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "frontmatter-present",
+          "severity": "error",
+          "message": "Concept document has no YAML frontmatter block. Every non-reserved `.md` file must start with `---`.",
+          "filePath": "fence-with-leading-space.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "footnotes.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "footnote-source-id",
+          "severity": "warning",
+          "message": "Footnote `[^zz]` has no matching `sources[].id`. The label is the join key into `sources`; labels are keyed rather than positional so they survive reordering (§5.1).",
+          "filePath": "footnotes.md",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "ruleId": "footnote-source-id",
+          "severity": "warning",
+          "message": "Footnote `[^hidden-no]` has no matching `sources[].id`. The label is the join key into `sources`; labels are keyed rather than positional so they survive reordering (§5.1).",
+          "filePath": "footnotes.md",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "ruleId": "generated-shape",
+          "severity": "warning",
+          "message": "`generated.by: bob` does not match the actor convention — `<producer>/<version>`, `human:<id>`, or `process:<id>` (§7). Trust tiers key off the `human:` prefix, so a malformed actor is silently untrusted.",
+          "filePath": "generated-bad.md",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "ruleId": "generated-shape",
+          "severity": "warning",
+          "message": "`generated.at` should be an ISO 8601 datetime, e.g. `2026-06-20T22:53:05Z` (§5.2).",
+          "filePath": "generated-bad.md",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "ruleId": "generated-shape",
+          "severity": "warning",
+          "message": "`generated.by` is required and names an actor (§5.2, §7).",
+          "filePath": "generated-nobys.md",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "ruleId": "generated-shape",
+          "severity": "warning",
+          "message": "`generated.by: 5` does not match the actor convention — `<producer>/<version>`, `human:<id>`, or `process:<id>` (§7). Trust tiers key off the `human:` prefix, so a malformed actor is silently untrusted.",
+          "filePath": "generated-numby.md",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "ruleId": "generated-shape",
+          "severity": "warning",
+          "message": "`generated.at` should be an ISO 8601 datetime, e.g. `2026-06-20T22:53:05Z` (§5.2).",
+          "filePath": "generated-numby.md",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "ruleId": "generated-shape",
+          "severity": "warning",
+          "message": "`generated` should be a mapping with `by` (and ideally `at`).",
+          "filePath": "generated-string.md",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "ruleId": "index-version-key",
+          "severity": "error",
+          "message": "Bundle-root `index.md` frontmatter may only contain `okf_version`; found unexpected key `owner`.",
+          "filePath": "index.md",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "legacy-codeonly.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "legacy.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "legacy-timestamp",
+          "severity": "warning",
+          "message": "`timestamp` is superseded by `generated.at` (§13.1). Consumers MAY still fall back to it, but new content should use `generated`.",
+          "filePath": "legacy.md",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "ruleId": "legacy-citations",
+          "severity": "warning",
+          "message": "A body `# Citations` list was superseded by frontmatter `sources` (§13.1). Move provenance into `sources`, and attribute individual claims with footnotes keyed to `sources[].id`.",
+          "filePath": "legacy.md",
+          "line": 7,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "links.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "valid-links",
+          "severity": "warning",
+          "message": "Cross-link `missing.md` does not resolve to a file in the bundle.",
+          "filePath": "links.md",
+          "line": 5,
+          "column": 1
+        },
+        {
+          "ruleId": "valid-links",
+          "severity": "warning",
+          "message": "Cross-link `/nope.md` does not resolve to a file in the bundle.",
+          "filePath": "links.md",
+          "line": 7,
+          "column": 1
+        },
+        {
+          "ruleId": "valid-links",
+          "severity": "warning",
+          "message": "Cross-link `draft-1.md` does not resolve to a file in the bundle.",
+          "filePath": "links.md",
+          "line": 8,
+          "column": 1
+        },
+        {
+          "ruleId": "valid-links",
+          "severity": "warning",
+          "message": "Cross-link `secret/a.md` does not resolve to a file in the bundle.",
+          "filePath": "links.md",
+          "line": 8,
+          "column": 24
+        },
+        {
+          "ruleId": "valid-links",
+          "severity": "warning",
+          "message": "Cross-link `never.md` does not resolve to a file in the bundle.",
+          "filePath": "links.md",
+          "line": 8,
+          "column": 46
+        },
+        {
+          "ruleId": "valid-links",
+          "severity": "warning",
+          "message": "Cross-link `scratch/n.md` does not resolve to a file in the bundle.",
+          "filePath": "links.md",
+          "line": 8,
+          "column": 64
+        },
+        {
+          "ruleId": "valid-links",
+          "severity": "warning",
+          "message": "Cross-link `../out.md` does not resolve to a file in the bundle.",
+          "filePath": "links.md",
+          "line": 10,
+          "column": 93
+        },
+        {
+          "ruleId": "valid-links",
+          "severity": "warning",
+          "message": "Cross-link `ghost-a.md` does not resolve to a file in the bundle.",
+          "filePath": "links.md",
+          "line": 19,
+          "column": 15
+        },
+        {
+          "ruleId": "valid-links",
+          "severity": "warning",
+          "message": "Cross-link `ghost-b.md` does not resolve to a file in the bundle.",
+          "filePath": "links.md",
+          "line": 19,
+          "column": 35
+        },
+        {
+          "ruleId": "log-date-order",
+          "severity": "warning",
+          "message": "Log entries should be newest-first; `2026-04-01` is newer than the preceding `2026-03-01`.",
+          "filePath": "log.md",
+          "line": 6,
+          "column": 1
+        },
+        {
+          "ruleId": "log-date-format",
+          "severity": "error",
+          "message": "Log entry headings must use ISO 8601 `YYYY-MM-DD` form; found `March 2026`.",
+          "filePath": "log.md",
+          "line": 9,
+          "column": 1
+        },
+        {
+          "ruleId": "frontmatter-present",
+          "severity": "error",
+          "message": "Concept document has no YAML frontmatter block. Every non-reserved `.md` file must start with `---`.",
+          "filePath": "missing-frontmatter.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "index-frontmatter",
+          "severity": "error",
+          "message": "Reserved `index.md` files must not contain frontmatter (only the bundle-root index may, to declare `okf_version`).",
+          "filePath": "nested/index.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "nested/rel.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "valid-links",
+          "severity": "warning",
+          "message": "Cross-link `../nothere.md` does not resolve to a file in the bundle.",
+          "filePath": "nested/rel.md",
+          "line": 4,
+          "column": 25
+        },
+        {
+          "ruleId": "valid-links",
+          "severity": "warning",
+          "message": "Cross-link `../../outside.md` does not resolve to a file in the bundle.",
+          "filePath": "nested/rel.md",
+          "line": 4,
+          "column": 46
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "no-type.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "type-required",
+          "severity": "error",
+          "message": "Frontmatter is missing the required `type` field.",
+          "filePath": "no-type.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "frontmatter-parseable",
+          "severity": "error",
+          "message": "Frontmatter could not be parsed as YAML: Frontmatter must be a YAML mapping.",
+          "filePath": "not-mapping.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "placeholder.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "type-required",
+          "severity": "error",
+          "message": "Frontmatter `type` field must be a non-empty string.",
+          "filePath": "placeholder.md",
+          "line": 2,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "sources-entries.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "sources-shape",
+          "severity": "warning",
+          "message": "Each `sources` entry should be a mapping (§5.1).",
+          "filePath": "sources-entries.md",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "ruleId": "sources-shape",
+          "severity": "warning",
+          "message": "`resource` is REQUIRED within a `sources` entry — either a followable artifact or a scope descriptor (§5.1).",
+          "filePath": "sources-entries.md",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "ruleId": "sources-shape",
+          "severity": "warning",
+          "message": "`sources[].author: not an actor` does not match the actor convention (§7).",
+          "filePath": "sources-entries.md",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "sources-scalar.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "sources-shape",
+          "severity": "warning",
+          "message": "`sources` should be a YAML list of entries (§5.1).",
+          "filePath": "sources-scalar.md",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "stale-bad.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "stale-after-format",
+          "severity": "warning",
+          "message": "`stale_after: 30d` must be an absolute `YYYY-MM-DD` date, not a relative TTL (§5.5).",
+          "filePath": "stale-bad.md",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "stale-future.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "stale-number.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "stale-after-format",
+          "severity": "warning",
+          "message": "`stale_after: 20301231` must be an absolute `YYYY-MM-DD` date, not a relative TTL (§5.5).",
+          "filePath": "stale-number.md",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "stale-old.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "content-stale",
+          "severity": "warning",
+          "message": "Stale: `stale_after` was 1999-12-31 and today is 2026-10-25 (§5.5). Re-derive the content, or extend the horizon deliberately.",
+          "filePath": "stale-old.md",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "tags-mixed.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "tags-type",
+          "severity": "warning",
+          "message": "`tags` should contain only strings.",
+          "filePath": "tags-mixed.md",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "tags-scalar.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "tags-type",
+          "severity": "warning",
+          "message": "`tags` should be a YAML list, e.g. `tags: [analytics, customer]`.",
+          "filePath": "tags-scalar.md",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "type-blank.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "type-required",
+          "severity": "error",
+          "message": "Frontmatter `type` field must be a non-empty string.",
+          "filePath": "type-blank.md",
+          "line": 2,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "type-number.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "type-required",
+          "severity": "error",
+          "message": "Frontmatter `type` field must be a non-empty string.",
+          "filePath": "type-number.md",
+          "line": 2,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "ünï/café.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "frontmatter-parseable",
+          "severity": "error",
+          "message": "Frontmatter could not be parsed as YAML: Unterminated frontmatter block (missing closing `---`).",
+          "filePath": "unterminated.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "verified-shape",
+          "severity": "warning",
+          "message": "`verified[].by: bad actor` does not match the actor convention — `<producer>/<version>`, `human:<id>`, or `process:<id>` (§7). Trust tiers key off the `human:` prefix, so a malformed actor is silently untrusted.",
+          "filePath": "verified-bad.md",
+          "line": 4,
+          "column": 1
+        },
+        {
+          "ruleId": "verified-shape",
+          "severity": "warning",
+          "message": "`verified[].at` should be an ISO 8601 datetime, e.g. `2026-06-20T22:53:05Z` (§5.2).",
+          "filePath": "verified-bad.md",
+          "line": 4,
+          "column": 1
+        },
+        {
+          "ruleId": "verified-shape",
+          "severity": "warning",
+          "message": "`verified[]` should be a mapping with `by` (and ideally `at`).",
+          "filePath": "verified-bad.md",
+          "line": 4,
+          "column": 1
+        },
+        {
+          "ruleId": "verified-shape",
+          "severity": "warning",
+          "message": "`verified[].by` is required and names an actor (§5.2, §7).",
+          "filePath": "verified-bad.md",
+          "line": 4,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "X.MD",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "Zeta.md",
+          "line": 1,
+          "column": 1
+        }
+      ],
+      "errorCount": 18,
+      "warningCount": 64,
+      "version": {
+        "requested": "0.2",
+        "declared": true,
+        "supported": true,
+        "resolved": "0.2"
+      },
+      "files": 47,
+      "excluded": 7
+    },
+    "vault-allrules": {
+      "diagnostics": [
+        {
+          "ruleId": "recommended-description",
+          "severity": "warning",
+          "message": "Missing recommended `description` field (a one-line summary).",
+          "filePath": "other.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "other.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-title",
+          "severity": "warning",
+          "message": "Missing recommended `title` field (a human-readable display name).",
+          "filePath": "other.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-description",
+          "severity": "warning",
+          "message": "Missing recommended `description` field (a one-line summary).",
+          "filePath": "plain.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "plain.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-title",
+          "severity": "warning",
+          "message": "Missing recommended `title` field (a human-readable display name).",
+          "filePath": "plain.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "status-value",
+          "severity": "warning",
+          "message": "`status: bogus` is not one of `draft`, `stable`, `deprecated` (§5.4). Absent `status` means `stable`.",
+          "filePath": "plain.md",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "ruleId": "prefer-absolute-links",
+          "severity": "warning",
+          "message": "Prefer a bundle-absolute link (e.g. `/path/to/doc.md`) over the relative link `other.md`.",
+          "filePath": "plain.md",
+          "line": 5,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "severity-override.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "prefer-absolute-links",
+          "severity": "warning",
+          "message": "Prefer a bundle-absolute link (e.g. `/path/to/doc.md`) over the relative link `nothere.md`.",
+          "filePath": "severity-override.md",
+          "line": 7,
+          "column": 1
+        },
+        {
+          "ruleId": "valid-links",
+          "severity": "warning",
+          "message": "Cross-link `nothere.md` does not resolve to a file in the bundle.",
+          "filePath": "severity-override.md",
+          "line": 7,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "status-num.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "status-value",
+          "severity": "warning",
+          "message": "`status: 3` is not one of `draft`, `stable`, `deprecated` (§5.4). Absent `status` means `stable`.",
+          "filePath": "status-num.md",
+          "line": 5,
+          "column": 1
+        }
+      ],
+      "errorCount": 0,
+      "warningCount": 13,
+      "version": {
+        "requested": "0.2",
+        "declared": true,
+        "supported": true,
+        "resolved": "0.2"
+      },
+      "files": 6,
+      "excluded": 0
+    },
+    "vault-noindex": {
+      "diagnostics": [
+        {
+          "ruleId": "recommended-description",
+          "severity": "warning",
+          "message": "Missing recommended `description` field (a one-line summary).",
+          "filePath": "a.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "a.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-title",
+          "severity": "warning",
+          "message": "Missing recommended `title` field (a human-readable display name).",
+          "filePath": "a.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "okf-version-declared",
+          "severity": "warning",
+          "message": "Bundle does not declare an OKF version. Add `okf_version: \"0.2\"` to the bundle-root `index.md`; validating against the latest supported version (0.2).",
+          "filePath": "index.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-index",
+          "severity": "warning",
+          "message": "Bundle has no root `index.md`. Adding one provides a navigable, grouped listing of concepts.",
+          "filePath": "index.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-log",
+          "severity": "warning",
+          "message": "Bundle has no `log.md`. Adding one records the update history and aids consumers tracking changes.",
+          "filePath": "log.md",
+          "line": 1,
+          "column": 1
+        }
+      ],
+      "errorCount": 0,
+      "warningCount": 6,
+      "version": {
+        "requested": null,
+        "declared": false,
+        "supported": false,
+        "resolved": "0.2"
+      },
+      "files": 3,
+      "excluded": 0
+    },
+    "vault-severity": {
+      "diagnostics": [
+        {
+          "ruleId": "recommended-description",
+          "severity": "warning",
+          "message": "Missing recommended `description` field (a one-line summary).",
+          "filePath": "a.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "a.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-title",
+          "severity": "warning",
+          "message": "Missing recommended `title` field (a human-readable display name).",
+          "filePath": "a.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "prefer-absolute-links",
+          "severity": "warning",
+          "message": "Prefer a bundle-absolute link (e.g. `/path/to/doc.md`) over the relative link `missing.md`.",
+          "filePath": "a.md",
+          "line": 5,
+          "column": 1
+        },
+        {
+          "ruleId": "valid-links",
+          "severity": "error",
+          "message": "Cross-link `missing.md` does not resolve to a file in the bundle.",
+          "filePath": "a.md",
+          "line": 5,
+          "column": 1
+        },
+        {
+          "ruleId": "frontmatter-present",
+          "severity": "warning",
+          "message": "Concept document has no YAML frontmatter block. Every non-reserved `.md` file must start with `---`.",
+          "filePath": "b.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-log",
+          "severity": "warning",
+          "message": "Bundle has no `log.md`. Adding one records the update history and aids consumers tracking changes.",
+          "filePath": "log.md",
+          "line": 1,
+          "column": 1
+        }
+      ],
+      "errorCount": 1,
+      "warningCount": 6,
+      "version": {
+        "requested": "0.2",
+        "declared": true,
+        "supported": true,
+        "resolved": "0.2"
+      },
+      "files": 3,
+      "excluded": 0
+    },
+    "vault-version-blank": {
+      "diagnostics": [
+        {
+          "ruleId": "recommended-description",
+          "severity": "warning",
+          "message": "Missing recommended `description` field (a one-line summary).",
+          "filePath": "a.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "a.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-title",
+          "severity": "warning",
+          "message": "Missing recommended `title` field (a human-readable display name).",
+          "filePath": "a.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "okf-version-declared",
+          "severity": "warning",
+          "message": "Bundle does not declare an OKF version. Add `okf_version: \"0.2\"` to the bundle-root `index.md`; validating against the latest supported version (0.2).",
+          "filePath": "index.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-log",
+          "severity": "warning",
+          "message": "Bundle has no `log.md`. Adding one records the update history and aids consumers tracking changes.",
+          "filePath": "log.md",
+          "line": 1,
+          "column": 1
+        }
+      ],
+      "errorCount": 0,
+      "warningCount": 5,
+      "version": {
+        "requested": null,
+        "declared": false,
+        "supported": false,
+        "resolved": "0.2"
+      },
+      "files": 2,
+      "excluded": 0
+    },
+    "vault-version-index-nofm": {
+      "diagnostics": [
+        {
+          "ruleId": "recommended-description",
+          "severity": "warning",
+          "message": "Missing recommended `description` field (a one-line summary).",
+          "filePath": "a.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "a.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-title",
+          "severity": "warning",
+          "message": "Missing recommended `title` field (a human-readable display name).",
+          "filePath": "a.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "okf-version-declared",
+          "severity": "warning",
+          "message": "Bundle does not declare an OKF version. Add `okf_version: \"0.2\"` to the bundle-root `index.md`; validating against the latest supported version (0.2).",
+          "filePath": "index.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-log",
+          "severity": "warning",
+          "message": "Bundle has no `log.md`. Adding one records the update history and aids consumers tracking changes.",
+          "filePath": "log.md",
+          "line": 1,
+          "column": 1
+        }
+      ],
+      "errorCount": 0,
+      "warningCount": 5,
+      "version": {
+        "requested": null,
+        "declared": false,
+        "supported": false,
+        "resolved": "0.2"
+      },
+      "files": 2,
+      "excluded": 0
+    },
+    "vault-version-number": {
+      "diagnostics": [
+        {
+          "ruleId": "recommended-description",
+          "severity": "warning",
+          "message": "Missing recommended `description` field (a one-line summary).",
+          "filePath": "a.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "a.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-title",
+          "severity": "warning",
+          "message": "Missing recommended `title` field (a human-readable display name).",
+          "filePath": "a.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "okf-version-format",
+          "severity": "warning",
+          "message": "`okf_version` should be a quoted string (e.g. \"0.2\") so versions like \"0.10\" are not parsed as numbers.",
+          "filePath": "index.md",
+          "line": 2,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-log",
+          "severity": "warning",
+          "message": "Bundle has no `log.md`. Adding one records the update history and aids consumers tracking changes.",
+          "filePath": "log.md",
+          "line": 1,
+          "column": 1
+        }
+      ],
+      "errorCount": 0,
+      "warningCount": 5,
+      "version": {
+        "requested": "0.2",
+        "declared": true,
+        "supported": true,
+        "resolved": "0.2"
+      },
+      "files": 2,
+      "excluded": 0
+    },
+    "vault-version-unsupported": {
+      "diagnostics": [
+        {
+          "ruleId": "recommended-description",
+          "severity": "warning",
+          "message": "Missing recommended `description` field (a one-line summary).",
+          "filePath": "a.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-generated",
+          "severity": "warning",
+          "message": "Missing recommended `generated` block (`{ by, at }`) recording who produced this content and when (§5.2). v0.2 replaces v0.1's `timestamp` with `generated.at`.",
+          "filePath": "a.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-title",
+          "severity": "warning",
+          "message": "Missing recommended `title` field (a human-readable display name).",
+          "filePath": "a.md",
+          "line": 1,
+          "column": 1
+        },
+        {
+          "ruleId": "okf-version-supported",
+          "severity": "warning",
+          "message": "Declared OKF version `9.9` is not supported; validating against the latest supported version (0.2).",
+          "filePath": "index.md",
+          "line": 2,
+          "column": 1
+        },
+        {
+          "ruleId": "recommended-log",
+          "severity": "warning",
+          "message": "Bundle has no `log.md`. Adding one records the update history and aids consumers tracking changes.",
+          "filePath": "log.md",
+          "line": 1,
+          "column": 1
+        }
+      ],
+      "errorCount": 0,
+      "warningCount": 5,
+      "version": {
+        "requested": "9.9",
+        "declared": true,
+        "supported": false,
+        "resolved": "0.2"
+      },
+      "files": 2,
+      "excluded": 0
+    }
+  }
+}

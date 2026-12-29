@@ -1,0 +1,22 @@
+{
+  "_comment": "EXPLICIT unsupported baseline — obsidian named exports that the obsidian module (src/plugin-host/obsidian-shim/index.ts) resolves to a LOUD-FAIL stub (UnsupportedApiError on call/new) rather than a working implementation, against the pinned obsidian@1.14.4 (D-12/D-13). Together with implemented.json this closes the scanner gate (scripts/scan-plugin-api.mjs --check): every obsidian export used by a curated plugin MUST be in exactly one of these two lists, so silent partial support is impossible (Pitfall 3; 05-RESEARCH Pattern 3). Each entry was verified against the real pinned bundles — the gate fails loudly on any new, undeclared member. NOTE: this list covers obsidian NAMED EXPORTS only; other unsupported surfaces are gated by their own loud-fail seams and are NOT listed here — unsupported require() targets (e.g. @codemirror/collab, local-HTTP / sync `fs` node builtins) loud-fail in the require-shim/node-polyfills, undocumented app.* DOM members (e.g. icon-folder's file-explorer facade, D-10) loud-fail in the app loudSurface proxy.",
+  "api": "1.14.4",
+  "members": [
+    "FileSystemAdapter",
+    "MarkdownView",
+    "SettingPage",
+    "editorEditorField",
+    "editorInfoField",
+    "editorLivePreviewField",
+    "htmlToMarkdown"
+  ],
+  "reasons": {
+    "htmlToMarkdown": "HTML->Markdown conversion is not implemented; obsidian-git uses it for diff rendering and lands `partial` (05-16). Registered as a loud stub so feature-detection sees a function but calling it throws UnsupportedApiError (never a silent wrong shape).",
+    "FileSystemAdapter": "The FileSystemAdapter class export is unimplemented: Lattice's vault adapter is NOT a FileSystemAdapter instance (Lattice is Tauri, not Electron), so `adapter instanceof FileSystemAdapter` is false and obsidian-git's electron.shell.showItemInFolder menu item is never added (05-16 reason). The adapter instance still exposes getBasePath()/list()/exists() over plugin_fs; only the class export loud-fails.",
+    "MarkdownView": "The MarkdownView class export is unimplemented (obsidian-git references it for view-type checks); Lattice's editor is its own CM6 view, not an Obsidian MarkdownView subclass, so the check falls through loudly rather than half-working.",
+    "SettingPage": "Unimplemented settings-page export (project-manager references it); Lattice renders plugin settings through the implemented PluginSettingTab/Setting surface, not the SettingPage API.",
+    "editorInfoField": "The editor StateFields are NOT exposed as obsidian-module exports: the module returns loud stubs. Lattice's own editorInfoField/editorEditorField/editorLivePreviewField (05-12) back registerEditorExtension internally, but a plugin importing these from `obsidian` gets a loud stub, because Lattice's reading view / editor do not yet auto-invoke plugin-registered post-processors / editor-suggests off these fields (recorded in deferred-items.md). Honest `partial` for obsidian-git / obsidian-icon-folder.",
+    "editorEditorField": "See editorInfoField — editor StateField not exposed as an obsidian-module export (loud stub).",
+    "editorLivePreviewField": "See editorInfoField — editor StateField not exposed as an obsidian-module export (loud stub)."
+  }
+}

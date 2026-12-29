@@ -1,0 +1,94 @@
+{
+  "_comment": "Synthetic test-plugin index, shaped like the curated manifest (05-LOCKED-DECISIONS D-12) minus sha256 pins (these are our own committed code, not fetched third-party artifacts). Each entry: id, name, version, declared grants (the minimum a well-behaved plugin would request), the shim/broker surface it exercises, and the expected compat behavior the harness asserts.",
+  "apiVersion": "1.14.4",
+  "plugins": [
+    {
+      "id": "hello-command",
+      "name": "Hello Command",
+      "version": "1.0.0",
+      "grants": [],
+      "exercises": ["Plugin.addCommand", "Notice"],
+      "expected": "works"
+    },
+    {
+      "id": "cm-extension",
+      "name": "CM Extension",
+      "version": "1.0.0",
+      "grants": [],
+      "exercises": ["Plugin.registerEditorExtension", "@codemirror/state StateField identity"],
+      "expected": "works"
+    },
+    {
+      "id": "item-view",
+      "name": "Item View",
+      "version": "1.0.0",
+      "grants": [],
+      "exercises": ["Plugin.registerView", "ItemView"],
+      "expected": "works"
+    },
+    {
+      "id": "text-file-view",
+      "name": "Text File View",
+      "version": "1.0.0",
+      "grants": ["fs.vault"],
+      "exercises": ["Plugin.registerExtensions", "TextFileView", "Vault.read/modify"],
+      "expected": "works"
+    },
+    {
+      "id": "settings-tab",
+      "name": "Settings Tab",
+      "version": "1.0.0",
+      "grants": ["fs.data"],
+      "exercises": ["Plugin.addSettingTab", "Setting", "loadData/saveData (plugin_data)"],
+      "expected": "works"
+    },
+    {
+      "id": "fs-escape",
+      "name": "FS Escape",
+      "version": "1.0.0",
+      "grants": ["fs.adapter"],
+      "exercises": ["vault.adapter.write path escape", ".git write deny (plugin_fs, D-07)"],
+      "expected": "denied: both '../outside.txt' and '.git/config' writes rejected"
+    },
+    {
+      "id": "net-attempt",
+      "name": "Net Attempt",
+      "version": "1.0.0",
+      "grants": [],
+      "exercises": ["fetch (CSP connect-src)", "requestUrl (plugin_http SSRF + host allow-list)"],
+      "expected": "blocked: fetch blocked by CSP, requestUrl denied without a net.hosts grant"
+    },
+    {
+      "id": "exec-attempt",
+      "name": "Exec Attempt",
+      "version": "1.0.0",
+      "grants": [],
+      "exercises": ["require('child_process')", "spawn (plugin_exec, git-only allow-list)"],
+      "expected": "denied: arbitrary spawn rejected (only git is allow-listed)"
+    },
+    {
+      "id": "busy-loop",
+      "name": "Busy Loop",
+      "version": "1.0.0",
+      "grants": [],
+      "exercises": ["kill-switch / disable-and-reload (PLGN-07)"],
+      "expected": "works to load; command hangs the realm, only killable via disable-and-reload"
+    },
+    {
+      "id": "throws-on-load",
+      "name": "Throws On Load",
+      "version": "1.0.0",
+      "grants": [],
+      "exercises": ["activation watchdog + safe-mode (PLGN-07)"],
+      "expected": "unsupported: onload throws; host survives, plugin reported failed"
+    },
+    {
+      "id": "unsupported-api",
+      "name": "Unsupported API",
+      "version": "1.0.0",
+      "grants": [],
+      "exercises": ["htmlToMarkdown (documented-but-unimplemented, loud-fail)"],
+      "expected": "unsupported: throws UnsupportedApiError, records a compat hit (not undefined)"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+ "kind": "pages",
+ "offset": 0,
+ "limit": 2,
+ "total": 5,
+ "next_offset": 2,
+ "brain_wide": true,
+ "db_error": false,
+ "rows": [
+  {
+   "slug": "projects/alpha",
+   "title": "Alpha <b>project</b>",
+   "type": "project",
+   "tags": [
+    "x",
+    "y"
+   ]
+  },
+  {
+   "slug": "notes/beta",
+   "title": "Beta",
+   "type": "note"
+  }
+ ]
+}

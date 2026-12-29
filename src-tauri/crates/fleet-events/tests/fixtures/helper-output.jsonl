@@ -1,0 +1,4 @@
+{"fleet":"personal","panes":["w5:p1","w5:p2","w5:p3","w5:p4","w5:p5","w5:p6"],"session":"Herd-personal","type":"hello","v":1}
+{"data":{"agent":"claude","agent_status":"done","pane_id":"w5:p2","workspace_id":"w5"},"event":"pane.agent_status_changed","fleet":"personal","type":"event","v":1}
+{"data":{"agent":"claude","agent_status":"done","pane_id":"w5:p6","workspace_id":"w5"},"event":"pane.agent_status_changed","fleet":"personal","type":"event","v":1}
+{"reason":"server-closed","type":"end","v":1}

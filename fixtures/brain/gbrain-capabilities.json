@@ -1,0 +1,17 @@
+{
+  "provenance": "assumed-from-instructions",
+  "_comment": "Handwritten stand-in for a gbrain tools/list capture, derived from the gbrain operating contract. Replace with an owner capture (optional follow-up, D-13). No secrets. Deliberately has NO list_pages and NO skills tool (research assumption A1).",
+  "serverInfo": { "name": "gbrain-fixture", "version": "0.0.0" },
+  "tools": [
+    { "name": "search", "description": "Keyword search over brain pages.", "inputSchema": { "type": "object", "properties": { "query": { "type": "string" }, "limit": { "type": "integer" } }, "required": ["query"] }, "annotations": { "readOnlyHint": true } },
+    { "name": "query", "description": "Semantic question answering over the brain.", "inputSchema": { "type": "object", "properties": { "query": { "type": "string" } }, "required": ["query"] }, "annotations": { "readOnlyHint": true } },
+    { "name": "recall", "description": "Read back facts saved with remember.", "inputSchema": { "type": "object", "properties": { "query": { "type": "string" }, "limit": { "type": "integer" } }, "required": ["query"] }, "annotations": { "readOnlyHint": true } },
+    { "name": "remember", "description": "Save a fact with provenance.", "inputSchema": { "type": "object", "properties": { "text": { "type": "string" }, "request_id": { "type": "string" } }, "required": ["text"] }, "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true } },
+    { "name": "entity", "description": "Look up an entity (person, company, project).", "inputSchema": { "type": "object", "properties": { "name": { "type": "string" } }, "required": ["name"] }, "annotations": { "readOnlyHint": true } },
+    { "name": "get_page", "description": "Fetch a page by slug.", "inputSchema": { "type": "object", "properties": { "slug": { "type": "string" }, "include_content": { "type": "boolean" } }, "required": ["slug"] }, "annotations": { "readOnlyHint": true } },
+    { "name": "put_page", "description": "Replace an entire page.", "inputSchema": { "type": "object", "properties": { "slug": { "type": "string" }, "content": { "type": "string" }, "request_id": { "type": "string" } }, "required": ["slug", "content"] }, "annotations": { "readOnlyHint": false, "destructiveHint": true } },
+    { "name": "append_page", "description": "Append text to a page.", "inputSchema": { "type": "object", "properties": { "slug": { "type": "string" }, "text": { "type": "string" }, "request_id": { "type": "string" } }, "required": ["slug", "text"] }, "annotations": { "readOnlyHint": false, "destructiveHint": false } },
+    { "name": "context_pack", "description": "Session-start context for people, companies and projects.", "inputSchema": { "type": "object", "properties": { "subjects": { "type": "array", "items": { "type": "string" } } } }, "annotations": { "readOnlyHint": true } },
+    { "name": "volunteer_context", "description": "Context for a changed conversation topic.", "inputSchema": { "type": "object", "properties": { "topic": { "type": "string" } }, "required": ["topic"] }, "annotations": { "readOnlyHint": true } }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "exports": [
+    "htmlToMarkdown",
+    "Plugin"
+  ],
+  "instanceMembers": [],
+  "requireTargets": [
+    "obsidian"
+  ]
+}

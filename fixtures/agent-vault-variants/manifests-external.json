@@ -1,0 +1,107 @@
+{
+  "runs": [
+    {
+      "job": "slack-sweep",
+      "at": "2026-10-25T03:31:00Z",
+      "git_head_at_run": "0000000000000000000000000000000000000005",
+      "created": [
+        "_System/Review/2026-10-24.md"
+      ],
+      "modified": [
+        "_System/jobs.json",
+        "_System/Review/gone-missing.md"
+      ],
+      "renamed": []
+    },
+    {
+      "job": "slack-sweep",
+      "at": "2026-10-25T01:05:00Z",
+      "git_head_at_run": "0000000000000000000000000000000000000004",
+      "created": [
+        "../outside.md"
+      ],
+      "modified": [],
+      "renamed": [
+        {
+          "from": "_System/Review/old.md",
+          "to": "_System/Review/2026-10-24.md"
+        }
+      ]
+    },
+    {
+      "job": "slack-sweep",
+      "at": "2026-10-24T03:30:00Z",
+      "git_head_at_run": "0000000000000000000000000000000000000003",
+      "created": [],
+      "modified": [
+        "_System/jobs.json"
+      ],
+      "renamed": [
+        "_System/Review/a.md -> _System/Review/b.md"
+      ]
+    },
+    {
+      "job": "slack-sweep",
+      "at": "2026-10-23T22:00:00Z",
+      "git_head_at_run": "0000000000000000000000000000000000000002",
+      "created": [],
+      "modified": [],
+      "renamed": []
+    },
+    {
+      "job": "slack-sweep",
+      "at": "2026-10-23T03:30:00Z",
+      "git_head_at_run": "0000000000000000000000000000000000000001",
+      "created": [
+        "_System/Review/2026-10-24-2.md"
+      ],
+      "modified": [],
+      "renamed": []
+    },
+    {
+      "job": "inbox-manager",
+      "source": "scheduled-task",
+      "at": "2026-10-25T09:00:00Z",
+      "status": "ok",
+      "summary": "Synthetic inbox pass: 12 messages triaged, 2 need a reply",
+      "schedule": "daily",
+      "link": "_System/Review/2026-10-24.md"
+    },
+    {
+      "job": "daily-brief",
+      "source": "scheduled-task",
+      "at": "2026-10-24T11:00:00Z",
+      "status": "failed",
+      "summary": "Synthetic brief could not reach the calendar",
+      "schedule": "daily",
+      "link": "https://example.test/runs/daily-brief/41"
+    },
+    {
+      "job": "cron-thing",
+      "source": "cron",
+      "at": "2026-10-25T10:00:00Z"
+    },
+    {
+      "job": "numeric-source",
+      "source": 7,
+      "at": "2026-10-25T10:01:00Z"
+    },
+    {
+      "job": "<script>alert(1)</script>",
+      "source": "scheduled-task",
+      "at": "2026-10-25T10:02:00Z",
+      "status": "ok",
+      "summary": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+      "link": "javascript:alert(1)",
+      "created": [
+        "../../etc/passwd",
+        "/abs/path.md"
+      ],
+      "schedule": "hourly"
+    },
+    {
+      "source": "scheduled-task",
+      "at": "2026-10-25T10:03:00Z"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "exports": [
+    "Plugin"
+  ],
+  "instanceMembers": [],
+  "requireTargets": [
+    "child_process",
+    "obsidian"
+  ]
+}

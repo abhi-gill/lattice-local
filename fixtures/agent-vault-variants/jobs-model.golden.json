@@ -1,0 +1,184 @@
+{
+  "jobs": [
+    {
+      "name": "slack-sweep",
+      "kind": "source",
+      "source": "slack-synth",
+      "schedule": "nightly",
+      "lastRun": "2026-10-25T03:31:00Z",
+      "lastStatus": "ok",
+      "lastResult": "Synthetic sweep: 3 items captured, 1 pending decision",
+      "state": "ok"
+    },
+    {
+      "name": "ado-sync",
+      "kind": "source",
+      "source": "ado-synth",
+      "schedule": "nightly",
+      "lastRun": null,
+      "lastStatus": null,
+      "lastResult": null,
+      "state": "never"
+    },
+    {
+      "name": "hygiene-weekly",
+      "kind": "hygiene",
+      "source": null,
+      "schedule": "weekly",
+      "lastRun": "2026-09-25T12:00:00Z",
+      "lastStatus": "ok",
+      "lastResult": "Synthetic hygiene pass",
+      "state": "overdue"
+    },
+    {
+      "name": "ondemand-report",
+      "kind": "on-demand",
+      "source": null,
+      "schedule": "never",
+      "lastRun": null,
+      "lastStatus": null,
+      "lastResult": null,
+      "state": "never"
+    },
+    {
+      "name": "orphan-job",
+      "kind": "hygiene",
+      "source": null,
+      "schedule": "weekly",
+      "lastRun": null,
+      "lastStatus": null,
+      "lastResult": null,
+      "state": "never"
+    }
+  ],
+  "runs": [
+    {
+      "day": "2026-10-25",
+      "runs": [
+        {
+          "job": "slack-sweep",
+          "at": "2026-10-25T03:31:00Z",
+          "paths": [
+            {
+              "change": "created",
+              "path": "_System/Review/2026-10-24.md",
+              "linkable": true
+            },
+            {
+              "change": "modified",
+              "path": "_System/jobs.json",
+              "linkable": true
+            },
+            {
+              "change": "modified",
+              "path": "_System/Review/gone-missing.md",
+              "linkable": false
+            }
+          ]
+        },
+        {
+          "job": "slack-sweep",
+          "at": "2026-10-25T01:05:00Z",
+          "paths": [
+            {
+              "change": "created",
+              "path": "../outside.md",
+              "linkable": false
+            },
+            {
+              "change": "renamed",
+              "path": "_System/Review/2026-10-24.md",
+              "linkable": true,
+              "from": "_System/Review/old.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "day": "2026-10-24",
+      "runs": [
+        {
+          "job": "slack-sweep",
+          "at": "2026-10-24T03:30:00Z",
+          "paths": [
+            {
+              "change": "modified",
+              "path": "_System/jobs.json",
+              "linkable": true
+            },
+            {
+              "change": "renamed",
+              "path": "_System/Review/b.md",
+              "linkable": false,
+              "from": "_System/Review/a.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "day": "2026-10-23",
+      "runs": [
+        {
+          "job": "slack-sweep",
+          "at": "2026-10-23T22:00:00Z",
+          "paths": []
+        },
+        {
+          "job": "slack-sweep",
+          "at": "2026-10-23T03:30:00Z",
+          "paths": [
+            {
+              "change": "created",
+              "path": "_System/Review/2026-10-24-2.md",
+              "linkable": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "runsMessage": null,
+  "definitions": [
+    {
+      "name": "ado-sync",
+      "path": "_System/Jobs/ado-sync.md",
+      "kind": null,
+      "source": null,
+      "schedule": null,
+      "status": null,
+      "definitionError": true
+    },
+    {
+      "name": "hostile-job",
+      "path": "_System/Jobs/hostile-job.md",
+      "kind": "hygiene",
+      "source": null,
+      "schedule": "weekly",
+      "status": "active",
+      "definitionError": false
+    },
+    {
+      "name": "slack-sweep",
+      "path": "_System/Jobs/slack-sweep.md",
+      "kind": "source",
+      "source": "slack-synth",
+      "schedule": "nightly",
+      "status": "active",
+      "definitionError": false
+    }
+  ],
+  "diagnostics": [
+    "orphan-job: hygiene-weekly",
+    "orphan-job: ondemand-report",
+    "orphan-job: orphan-job",
+    "definition-without-job: hostile-job"
+  ],
+  "errors": [],
+  "reviewMarks": {
+    "pending": "[ ]",
+    "approved": "[x]",
+    "declined": "[-]"
+  }
+}

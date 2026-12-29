@@ -1,0 +1,114 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Started by release-please.yml on the release PR's branch: a PR opened with GITHUB_TOKEN does not trigger `pull_request`.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm check
+      - run: pnpm test:unit
+      - run: pnpm run audit:boundary
+      - run: node scripts/audit-updater-config.mjs
+      - run: node scripts/check-versions.mjs
+      - run: pnpm build
+      - run: node scripts/audit-bundle.mjs dist dist-isolation src-tauri/tauri.conf.json
+
+  rust-byte-stability:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      LATTICE_SECRET_BACKEND: memory
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      # frontendDist ../dist is gitignored: tauri::generate_context! needs a real dist/ on a fresh runner.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: "1.90.0"
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: cargo test (synthetic byte-stability corpus always runs)
+        working-directory: src-tauri
+        run: cargo test --workspace
+
+  macos-bundle-smoke:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: "1.90.0"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: pnpm install --frozen-lockfile
+      - name: generate throwaway minisign key
+        run: |
+          pnpm tauri signer generate -w "$RUNNER_TEMP/ci-throwaway.key" -p "" --ci
+          echo "TAURI_SIGNING_PRIVATE_KEY=$(cat "$RUNNER_TEMP/ci-throwaway.key")" >> "$GITHUB_ENV"
+          echo "TAURI_SIGNING_PRIVATE_KEY_PASSWORD=" >> "$GITHUB_ENV"
+      - name: build unsigned bundle
+        run: pnpm tauri build --bundles app
+      - name: assert bundle identifier
+        run: |
+          set -euo pipefail
+          APP="$(find src-tauri/target -name 'Lattice.app' -path '*release/bundle/macos*' | head -1)"
+          test -n "$APP"
+          ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")"
+          test "$ID" = "app.lattice.desktop"
+
+  update-loop:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: "1.90.0"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: pnpm install --frozen-lockfile
+      - name: update-loop E2E (throwaway keys, unsigned by Apple)
+        run: bash scripts/e2e-update-loop.sh all

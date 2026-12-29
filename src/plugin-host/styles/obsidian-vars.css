@@ -1,0 +1,73 @@
+/*
+ * obsidian-vars.css — Obsidian CSS-variable alias map (PLGN-05, T-05-11-3).
+ *
+ * OWN-AUTHORED by the Lattice project. This file contains NO Obsidian source: it is an original
+ * alias layer that maps the Obsidian CSS-variable NAMES that curated community-plugin stylesheets
+ * reference onto Lattice's own design tokens (--bg / --fg / --border / --accent, defined in
+ * src/app/shell.css). Obsidian's own CSS is never vendored, embedded, or copied (CLAUDE.md Legal;
+ * D-01). Only the variable identifiers — which are an interoperability contract, not creative
+ * expression — are reproduced, each pointing at a Lattice value.
+ *
+ * The variables below are exactly those counted in the four curated plugins' styles.css
+ * (05-RESEARCH "Obsidian globals plugins rely on"); anything a plugin references that is absent
+ * here resolves to its own `var(..., fallback)` default, never to Obsidian CSS.
+ */
+
+:root {
+  /* Backgrounds */
+  --background-primary: var(--bg);
+  --background-primary-alt: var(--bg-side);
+  --background-secondary: var(--bg-side);
+  --background-secondary-alt: var(--bg-side);
+  --background-modifier-border: var(--border);
+  --background-modifier-border-hover: var(--border);
+  --background-modifier-border-focus: var(--accent);
+  --background-modifier-hover: var(--row-hover);
+  --background-modifier-active-hover: var(--row-active);
+  --background-modifier-error: var(--danger);
+
+  /* Text */
+  --text-normal: var(--fg);
+  --text-muted: var(--fg-dim);
+  --text-faint: var(--fg-dim);
+  --text-accent: var(--accent);
+  --text-accent-hover: var(--accent);
+  --text-on-accent: #ffffff;
+  --text-error: var(--danger);
+  --text-selection: var(--row-active);
+
+  /* Interactive */
+  --interactive-normal: var(--bg-side);
+  --interactive-hover: var(--row-hover);
+  --interactive-accent: var(--accent);
+  --interactive-accent-hover: var(--accent);
+
+  /* Radii */
+  --radius-s: 4px;
+  --radius-m: 6px;
+  --radius-l: 8px;
+
+  /* Sizing scale */
+  --size-2-1: 2px;
+  --size-2-2: 4px;
+  --size-2-3: 6px;
+  --size-4-1: 4px;
+  --size-4-2: 8px;
+  --size-4-3: 12px;
+  --size-4-4: 16px;
+
+  /* Fonts */
+  --font-ui-smaller: 11px;
+  --font-ui-small: 12px;
+  --font-ui-medium: 14px;
+  --font-ui-larger: 16px;
+  --font-monospace: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Named colours */
+  --color-red: #d33;
+  --color-green: #3a9b57;
+  --color-yellow: #c9a227;
+
+  /* Menu surface (Lattice popover token) */
+  --background-secondary-popover: var(--menu-bg);
+}

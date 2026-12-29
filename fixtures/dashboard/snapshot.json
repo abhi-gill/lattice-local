@@ -1,0 +1,166 @@
+{
+ "now": 1795437005,
+ "metrics": [
+  "health.brain_score",
+  "health.embed"
+ ],
+ "sections": [
+  {
+   "name": "overview",
+   "state": "ok",
+   "read_at": 1795436705,
+   "value": {
+    "identity": {
+     "version": "0.60.619.0",
+     "engine": "postgres",
+     "page_count": 120
+    },
+    "snapshot": {
+     "status": "ok",
+     "stale": false
+    }
+   },
+   "error": null
+  },
+  {
+   "name": "history",
+   "state": "ok",
+   "read_at": 1795436705,
+   "value": {
+    "rows": 90,
+    "columns": [
+     "brain_score",
+     "embed"
+    ]
+   },
+   "error": null
+  },
+  {
+   "name": "usage_7",
+   "state": "ok",
+   "read_at": 1795436705,
+   "value": {
+    "window": {
+     "days": 7,
+     "from": "2026-11-17",
+     "to": "2026-11-23"
+    },
+    "totals": {
+     "calls": 210,
+     "reads": 190,
+     "errors": 1,
+     "tokens": 2
+    },
+    "tokens": [
+     {
+      "token_name": "asks",
+      "label": "asks",
+      "kind": "service",
+      "calls": 150,
+      "reads": 140,
+      "errors": 0,
+      "last_used": "2026-11-22T10:00:00Z",
+      "flag": null
+     },
+     {
+      "token_name": "abhi",
+      "label": "abhi",
+      "kind": "person",
+      "calls": 60,
+      "reads": 50,
+      "errors": 1,
+      "last_used": "2026-11-23T09:00:00Z",
+      "flag": "new"
+     }
+    ]
+   },
+   "error": null
+  },
+  {
+   "name": "usage_28",
+   "state": "unavailable",
+   "read_at": null,
+   "value": null,
+   "error": null
+  },
+  {
+   "name": "usage_90",
+   "state": "error",
+   "read_at": null,
+   "value": null,
+   "error": "the control center failed (HTTP 503)"
+  },
+  {
+   "name": "sec.pages",
+   "state": "ok",
+   "read_at": 1795436705,
+   "value": {
+    "count": 120,
+    "data": {
+     "by_type": {
+      "project": 40,
+      "note": 80
+     },
+     "total": 120
+    }
+   },
+   "error": null
+  },
+  {
+   "name": "sec.health",
+   "state": "ok",
+   "read_at": 1795429805,
+   "value": {
+    "count": 1,
+    "data": {
+     "brain_score": 88
+    }
+   },
+   "error": null
+  },
+  {
+   "name": "sec.tokens",
+   "state": "ok",
+   "read_at": 1795436705,
+   "value": {
+    "count": 2,
+    "data": [
+     {
+      "name": "asks",
+      "last_used": "2026-11-22T00:00:00Z"
+     },
+     {
+      "name": "claude-code-server"
+     }
+    ]
+   },
+   "error": null
+  },
+  {
+   "name": "sec.orphans",
+   "state": "ok",
+   "read_at": 1795431605,
+   "value": {
+    "count": 4,
+    "data": {
+     "orphans": 4
+    }
+   },
+   "error": "the control center failed (HTTP 503)"
+  },
+  {
+   "name": "sec.lint",
+   "state": "error",
+   "read_at": null,
+   "value": null,
+   "error": "the control center could not read this section"
+  },
+  {
+   "name": "sec.sources",
+   "state": "unread",
+   "read_at": null,
+   "value": null,
+   "error": null
+  }
+ ]
+}

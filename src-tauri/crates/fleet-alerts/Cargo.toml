@@ -1,0 +1,9 @@
+[package]
+name = "fleet-alerts"
+version = "0.1.0"
+description = "Blocked-agent alert logic for the fleet bridge: state machine, ntfy config and request building. No I/O."
+edition.workspace = true
+rust-version.workspace = true
+
+# Deliberately no dependencies: the real HTTP sender lives in the bridge (LCC-14), behind `Transport`.
+[dependencies]

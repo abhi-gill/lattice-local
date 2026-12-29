@@ -1,0 +1,21 @@
+{
+ "kind": "pages",
+ "offset": 2,
+ "limit": 2,
+ "total": 5,
+ "next_offset": 4,
+ "brain_wide": true,
+ "db_error": false,
+ "rows": [
+  {
+   "slug": "notes/gamma",
+   "title": "Gamma",
+   "type": "note"
+  },
+  {
+   "slug": "notes/delta",
+   "title": "Delta",
+   "type": "note"
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+{
+  "exports": [
+    "Plugin",
+    "requestUrl"
+  ],
+  "instanceMembers": [],
+  "requireTargets": [
+    "obsidian"
+  ]
+}

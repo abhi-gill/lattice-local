@@ -1,0 +1,192 @@
+/*
+ * ui.css — own-authored styles for the DOM-built obsidian UI classes (PLGN-05, T-05-11-3).
+ *
+ * OWN-AUTHORED by Lattice. No Obsidian CSS is vendored or copied (CLAUDE.md Legal; D-01). This only
+ * reproduces the class NAMES that the shim's Notice/Modal/Menu/Setting/Suggest DOM uses (and that
+ * curated plugin stylesheets also target as an interop contract), each styled with Lattice's own
+ * rules built on the `obsidian-vars.css` alias tokens (`--background-primary`, `--interactive-accent`
+ * …). The convergence plan (05-14) imports this alongside obsidian-vars.css into the plugin host.
+ */
+
+/* ---- Notice ---- */
+.notice-container {
+  position: fixed;
+  top: var(--size-4-4);
+  right: var(--size-4-4);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+}
+.notice {
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  padding: var(--size-4-2) var(--size-4-3);
+  font-size: var(--font-ui-small);
+  cursor: pointer;
+}
+
+/* ---- Modal ---- */
+.modal-container {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal-bg {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+}
+.modal {
+  position: relative;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-l);
+  padding: var(--size-4-4);
+  max-width: 90vw;
+  max-height: 85vh;
+  overflow: auto;
+}
+.modal-title {
+  font-size: var(--font-ui-larger);
+  font-weight: 600;
+  margin-bottom: var(--size-4-3);
+}
+.modal-close-button {
+  position: absolute;
+  top: var(--size-4-2);
+  right: var(--size-4-2);
+  width: var(--size-4-4);
+  height: var(--size-4-4);
+  cursor: pointer;
+}
+
+/* ---- Menu ---- */
+.menu {
+  background: var(--background-secondary-popover);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  padding: var(--size-2-2);
+  z-index: 95;
+  min-width: 160px;
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  padding: var(--size-2-2) var(--size-4-2);
+  border-radius: var(--radius-s);
+  cursor: pointer;
+  font-size: var(--font-ui-small);
+}
+.menu-item:hover {
+  background: var(--background-modifier-hover);
+}
+.menu-item.is-warning {
+  color: var(--text-error);
+}
+.menu-item.is-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.menu-separator {
+  height: 1px;
+  margin: var(--size-2-2) 0;
+  background: var(--background-modifier-border);
+}
+
+/* ---- Setting ---- */
+.setting-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-4-3);
+  padding: var(--size-4-3) 0;
+  border-top: 1px solid var(--background-modifier-border);
+}
+.setting-item-heading {
+  border-top: none;
+  font-weight: 600;
+}
+.setting-item-name {
+  color: var(--text-normal);
+  font-size: var(--font-ui-medium);
+}
+.setting-item-description {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+.setting-item-control {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+}
+.setting-item-error {
+  color: var(--text-error);
+  font-size: var(--font-ui-smaller);
+}
+.setting-item.is-invalid .setting-item-name {
+  color: var(--text-error);
+}
+
+/* ---- Toggle / button accents ---- */
+.checkbox-container {
+  width: 34px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--background-modifier-border);
+  cursor: pointer;
+}
+.checkbox-container.is-enabled {
+  background: var(--interactive-accent);
+}
+button.mod-cta {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+button.mod-destructive {
+  background: var(--background-modifier-error);
+  color: var(--text-on-accent);
+}
+
+/* ---- Suggest ---- */
+.prompt-input {
+  width: 100%;
+  padding: var(--size-4-2);
+  background: var(--background-primary);
+  color: var(--text-normal);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+}
+.prompt-results {
+  margin-top: var(--size-4-2);
+  max-height: 50vh;
+  overflow: auto;
+}
+.suggestion-item {
+  padding: var(--size-2-2) var(--size-4-2);
+  border-radius: var(--radius-s);
+  cursor: pointer;
+  font-size: var(--font-ui-small);
+}
+.suggestion-item.is-selected,
+.suggestion-item:hover {
+  background: var(--background-modifier-hover);
+}
+.suggestion-empty {
+  padding: var(--size-4-2);
+  color: var(--text-muted);
+}
+
+/* ---- Icons ---- */
+.svg-icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: middle;
+}

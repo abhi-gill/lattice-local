@@ -1,0 +1,46 @@
+.lattice-editor-host { display: flex; flex-direction: column; flex: 1; min-height: 0; height: 100%; }
+/* The mount must take the remaining height and be allowed to shrink (min-height: 0), otherwise it grows to the
+   whole document, .cm-scroller never scrolls and the pane clips a long note (found by the fidelity matrix). */
+.lattice-editor-mount { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.cm-editor { height: 100%; flex: 1 1 0; min-height: 0; background: transparent; color: inherit; }
+.cm-editor.cm-focused { outline: none; }
+.cm-scroller { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.6; overflow: auto; }
+.cm-content { padding: 16px 24px; max-width: 48rem; margin: 0 auto; caret-color: currentColor; }
+.cm-editor .cm-selectionBackground, .cm-editor.cm-focused .cm-selectionBackground { background: rgba(80, 140, 255, 0.3) !important; }
+.lattice-banner { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 13px; border-bottom: 1px solid rgba(128, 128, 128, 0.4); }
+.lattice-banner.conflict { background: rgba(220, 60, 60, 0.15); }
+.lattice-banner.readonly { background: rgba(220, 180, 40, 0.15); }
+.lattice-banner button { cursor: pointer; }
+.lattice-empty, .lattice-unsupported { display: flex; align-items: center; justify-content: center; flex: 1; opacity: 0.6; }
+.lattice-tabbar { display: flex; border-bottom: 1px solid rgba(128, 128, 128, 0.4); overflow-x: auto; }
+.lattice-tab { display: flex; align-items: center; gap: 6px; padding: 4px 10px; cursor: pointer; font-size: 13px; white-space: nowrap; border-right: 1px solid rgba(128, 128, 128, 0.25); }
+.lattice-tab.active { background: rgba(128, 128, 128, 0.2); }
+.lattice-tab .dot { font-size: 10px; }
+.lattice-tab .dot.conflict { color: #d33; }
+.lattice-tab button { border: 0; background: transparent; cursor: pointer; color: inherit; }
+.lattice-view-header { display: flex; justify-content: flex-end; padding: 2px 8px; }
+.lattice-mode-toggle { font-size: 12px; cursor: pointer; opacity: 0.7; border: 0; background: transparent; color: inherit; }
+
+.lattice-properties { padding: 4px 12px; font-size: 13px; border-bottom: 1px solid rgba(128, 128, 128, 0.25); }
+.lattice-properties-toggle { border: 0; background: transparent; color: inherit; cursor: pointer; opacity: 0.7; font-size: 12px; }
+.lattice-properties-rows { list-style: none; margin: 4px 0; padding: 0; }
+.lattice-property { display: flex; align-items: center; gap: 8px; padding: 1px 0; }
+.lattice-property-key { min-width: 110px; opacity: 0.7; }
+.lattice-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.lattice-chip { border-radius: 10px; padding: 0 8px; background: rgba(128, 128, 128, 0.2); }
+.lattice-chip.error { background: rgba(220, 60, 60, 0.25); }
+.lattice-chip button { border: 0; background: transparent; color: inherit; cursor: pointer; }
+.lattice-property-add { display: flex; gap: 6px; padding: 2px 0 4px; }
+.lattice-properties-error { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
+
+/* Splits */
+.lattice-split { display: flex; flex: 1; min-width: 0; min-height: 0; }
+.lattice-split-vertical { flex-direction: row; }
+.lattice-split-horizontal { flex-direction: column; }
+.lattice-split-child { display: flex; flex-direction: column; min-width: 160px; min-height: 160px; overflow: hidden; }
+.lattice-split-divider { flex: 0 0 4px; background: rgba(128, 128, 128, 0.3); }
+.lattice-split-vertical > .lattice-split-divider { cursor: col-resize; }
+.lattice-split-horizontal > .lattice-split-divider { cursor: row-resize; }
+.lattice-split-divider:hover, .lattice-split-divider:focus-visible { background: rgba(80, 140, 255, 0.6); outline: none; }
+.lattice-pane { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.lattice-tab.inactive-pane { opacity: 0.7; }

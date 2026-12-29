@@ -1,0 +1,94 @@
+[package]
+name = "lattice"
+version = "0.1.0"
+description = "Lattice - Obsidian-grade second-brain app"
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "lattice_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[workspace]
+members = ["crates/*"]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+rust-version = "1.90"
+
+[build-dependencies]
+tauri-build = { version = "2.7", features = ["isolation"] }
+
+[dependencies]
+tauri = { version = "2.12", features = ["isolation"] }
+tauri-plugin-dialog = "2.8"
+tokio = { version = "1", features = ["sync", "time", "macros"] }
+notify = "8"
+notify-debouncer-full = "0.7"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+tracing-appender = "0.2"
+secrecy = "0.10"
+open = "5"
+vault-fs = { path = "crates/vault-fs" }
+fleet-events = { path = "crates/fleet-events" }
+secrets = { path = "crates/secrets" }
+redact = { path = "crates/redact" }
+vault-index = { path = "crates/vault-index" }
+vault-search = { path = "crates/vault-search" }
+vault-history = { path = "crates/vault-history" }
+brain-client = { path = "crates/brain-client" }
+cc-session = { path = "crates/cc-session" }
+fleet-alerts = { path = "crates/fleet-alerts" }
+event-log = { path = "crates/event-log" }
+ntfy-channels = { path = "crates/ntfy-channels" }
+plugin-host = { path = "crates/plugin-host" }
+# Phase 3 sync/auth/crypto crates (D-03). sync-server is NOT a lattice dep — it is a dev/deploy
+# target referenced only by sync-core's dev-dependencies (owner-gated deploy, D-15).
+sync-crypto = { path = "crates/sync-crypto" }
+sync-core = { path = "crates/sync-core" }
+auth = { path = "crates/auth" }
+
+[target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
+tauri-plugin-updater = "2.14"
+
+[features]
+e2e = []
+# Negative-control mutations (plan 04-26, T-ISO). Each introduces ONE realistic isolation bug so
+# scripts/run-negative-controls.sh can prove the isolation suite detects it. NEVER enable by
+# default or in a bundle/release build (audit rule R9).
+neg_shared_header = ["brain-client/neg_shared_header"]
+neg_shared_cache = ["brain-client/neg_shared_cache"]
+neg_keep_credential = []
+neg_follow_redirect = ["brain-client/neg_follow_redirect"]
+neg_log_secret = ["brain-client/neg_log_secret"]
+neg_write_fanout = []
+neg_stdio_inherit_env = ["brain-client/neg_stdio_inherit_env"]
+# Plugin boundary negative controls (plan 05-21, PLGN-06, D-01) — forwarded to plugin-host. Same
+# rule: never in a default set / bundle / release (audit-plugin-gate P7). run-negative-controls.sh
+# builds them directly against plugin-host; these forwards keep them reachable from the app crate.
+neg_plugin_trust_client_id = ["plugin-host/neg_plugin_trust_client_id"]
+neg_plugin_skip_hash = ["plugin-host/neg_plugin_skip_hash"]
+neg_exec_inherit_env = ["plugin-host/neg_exec_inherit_env"]
+neg_plugin_fs_escape = ["plugin-host/neg_plugin_fs_escape"]
+neg_plugin_http_redirect = ["plugin-host/neg_plugin_http_redirect"]
+
+[dev-dependencies]
+tauri = { version = "2.12", features = ["test"] }
+tempfile = "3"
+serde_json = "1"
+walkdir = "2.5"
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json"] }
+tokio = { version = "1", features = ["full"] }
+# recording mock server (SSE stream for list_changed); already in the lock graph via brain-client
+futures = "0.3"
+
+# Animated Dock icon (src/dock_icon.rs). Same versions tao already pulls in — no new crates.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "=0.6.5"
+objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["std", "NSApplication", "NSImage", "NSResponder"] }
+objc2-foundation = { version = "=0.3.2", default-features = false, features = ["std", "NSData"] }

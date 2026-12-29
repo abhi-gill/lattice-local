@@ -1,0 +1,33 @@
+[package]
+name = "sync-server"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "sync_server"
+path = "src/lib.rs"
+
+# Owner-gated deploy binary (D-15): empty entrypoint for now; hosting is owner-gated.
+[[bin]]
+name = "sync-server"
+path = "src/main.rs"
+
+[dependencies]
+axum = { version = "=0.8.9", default-features = false, features = ["http1", "tokio", "json"] }
+tower-http = { version = "=0.7.1", default-features = false, features = ["limit", "timeout", "trace"] }
+# argon2id password hashing for the built-in local account (AUTH-01, D-09), server-side.
+argon2 = "=0.6.0"
+rusqlite = { version = "0.41", features = ["bundled"] }
+uuid = { version = "1", features = ["v4"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "macros"] }
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "json", "stream"] }
+# The reqwest client above is `rustls-no-provider` (D-02); the account RED suite installs the ring
+# provider before building it (mirrors the auth crate's test harness).
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }

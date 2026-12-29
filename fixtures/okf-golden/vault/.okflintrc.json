@@ -1,0 +1,15 @@
+{
+  "rules": {
+    "status-value": "off",
+    "recommended-title": "off",
+    "recommended-description": "off",
+    "recommended-log": "off",
+    "prefer-absolute-links": "off"
+  },
+  "exclude": [
+    "scratch/",
+    "draft-*.md",
+    "./skipme.md",
+    "ignored-dir"
+  ]
+}

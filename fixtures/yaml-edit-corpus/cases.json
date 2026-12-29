@@ -1,0 +1,356 @@
+[
+ {
+  "id": "comments-between-keys",
+  "note": "",
+  "text": "---\n# head\na: 1\n# between\nb: 2\n---\nbody\n",
+  "invalid": true
+ },
+ {
+  "id": "trailing-comment",
+  "note": "",
+  "text": "---\ntype: meeting   # why\nother: x\n---\n",
+  "edits": [
+   {
+    "op": "set",
+    "key": "type",
+    "expectText": "---\ntype: call   # why\nother: x\n---\n",
+    "value": "call",
+    "label": "value replaced, spacing and comment kept"
+   },
+   {
+    "op": "delete",
+    "key": "type",
+    "expectText": "---\nother: x\n---\n"
+   }
+  ]
+ },
+ {
+  "id": "quoted-scalars",
+  "note": "",
+  "text": "---\na: 'b'\nc: \"d\"\n---\n",
+  "edits": [
+   {
+    "op": "set",
+    "key": "a",
+    "expectText": "---\na: 'z'\nc: \"d\"\n---\n",
+    "value": "z",
+    "label": "single-quote style kept"
+   },
+   {
+    "op": "set",
+    "key": "c",
+    "expectText": "---\na: 'b'\nc: \"y\"\n---\n",
+    "value": "y",
+    "label": "double-quote style kept"
+   }
+  ]
+ },
+ {
+  "id": "flow-list-untouched",
+  "note": "",
+  "text": "---\ntags: [a, b,   c]\nx: 1\n---\n",
+  "edits": [
+   {
+    "op": "set",
+    "key": "x",
+    "expectText": "---\ntags: [a, b,   c]\nx: 2\n---\n",
+    "value": 2
+   }
+  ]
+ },
+ {
+  "id": "block-list-append",
+  "note": "",
+  "text": "---\ntags:\n  - a\n  -   b\nx: 1\n---\n",
+  "edits": [
+   {
+    "op": "delete",
+    "key": "x",
+    "expectText": "---\ntags:\n  - a\n  -   b\n---\n"
+   },
+   {
+    "op": "add",
+    "key": "y",
+    "expectText": "---\ntags:\n  - a\n  -   b\nx: 1\ny: 2\n---\n",
+    "value": 2
+   }
+  ]
+ },
+ {
+  "id": "anchors-aliases",
+  "note": "",
+  "text": "---\nbase: &anchor\n  k: v\nref: *anchor\nz: 1\n---\n",
+  "edits": [
+   {
+    "op": "set",
+    "key": "z",
+    "expectText": "---\nbase: &anchor\n  k: v\nref: *anchor\nz: 2\n---\n",
+    "value": 2
+   },
+   {
+    "op": "delete",
+    "key": "ref",
+    "expectText": "---\nbase: &anchor\n  k: v\nz: 1\n---\n"
+   }
+  ]
+ },
+ {
+  "id": "multiline-scalars",
+  "note": "",
+  "text": "---\nlit: |\n  keep\n    indent\nfold: >\n  folded\n  text\nn: 1\n---\n",
+  "edits": [
+   {
+    "op": "set",
+    "key": "n",
+    "expectText": "---\nlit: |\n  keep\n    indent\nfold: >\n  folded\n  text\nn: 2\n---\n",
+    "value": 2
+   },
+   {
+    "op": "delete",
+    "key": "lit",
+    "expectText": "---\nfold: >\n  folded\n  text\nn: 1\n---\n",
+    "label": "block scalar lines removed with their key"
+   }
+  ]
+ },
+ {
+  "id": "crlf",
+  "note": "",
+  "text": "---\r\na: 1\r\nb: 2\r\n---\r\nbody\r\n",
+  "edits": [
+   {
+    "op": "set",
+    "key": "a",
+    "expectText": "---\r\na: 5\r\nb: 2\r\n---\r\nbody\r\n",
+    "value": 5
+   },
+   {
+    "op": "add",
+    "key": "c",
+    "expectText": "---\r\na: 1\r\nb: 2\r\nc: 3\r\n---\r\nbody\r\n",
+    "value": 3,
+    "label": "inserted line uses CRLF"
+   }
+  ]
+ },
+ {
+  "id": "key-order",
+  "note": "",
+  "text": "---\nz: 1\na: 2\n---\n",
+  "edits": [
+   {
+    "op": "set",
+    "key": "z",
+    "expectText": "---\nz: 9\na: 2\n---\n",
+    "value": 9,
+    "label": "set keeps position, never sorts"
+   },
+   {
+    "op": "add",
+    "key": "m",
+    "expectText": "---\nz: 1\na: 2\nm: 3\n---\n",
+    "value": 3,
+    "label": "add appends"
+   }
+  ]
+ },
+ {
+  "id": "duplicate-keys",
+  "note": "duplicate keys: refuse edits, leave bytes untouched",
+  "text": "---\na: 1\na: 2\n---\n",
+  "invalid": true
+ },
+ {
+  "id": "agent-placeholder",
+  "note": "template placeholder: refuse edits",
+  "text": "---\nname: {{AGENT_SLUG}}\n---\n",
+  "invalid": true
+ },
+ {
+  "id": "unclosed-flow",
+  "note": "",
+  "text": "---\nkey: [unclosed\n---\n",
+  "invalid": true
+ },
+ {
+  "id": "empty-frontmatter",
+  "note": "",
+  "text": "---\n---\nbody\n",
+  "edits": [
+   {
+    "op": "add",
+    "key": "a",
+    "expectText": "---\na: 1\n---\nbody\n",
+    "value": 1
+   },
+   {
+    "op": "set",
+    "key": "a",
+    "expectText": "---\na: 1\n---\nbody\n",
+    "value": 1
+   },
+   {
+    "op": "delete",
+    "key": "a",
+    "expectText": "---\n---\nbody\n",
+    "label": "deleting a missing key is a no-op"
+   }
+  ]
+ },
+ {
+  "id": "no-frontmatter",
+  "note": "",
+  "text": "body\n",
+  "edits": [
+   {
+    "op": "add",
+    "key": "a",
+    "expectText": "---\na: 1\n---\nbody\n",
+    "value": 1,
+    "label": "creates a block"
+   }
+  ]
+ },
+ {
+  "id": "set-missing-key-adds",
+  "note": "",
+  "text": "---\na: 1\n---\n",
+  "edits": [
+   {
+    "op": "set",
+    "key": "b",
+    "expectText": "---\na: 1\nb: 2\n---\n",
+    "value": 2
+   }
+  ]
+ },
+ {
+  "id": "value-types",
+  "note": "",
+  "text": "---\na: 1\n---\n",
+  "edits": [
+   {
+    "op": "add",
+    "key": "title",
+    "expectText": "---\na: 1\ntitle: \"a: b\"\n---\n",
+    "value": "a: b",
+    "label": "string needing quotes gets double quotes"
+   },
+   {
+    "op": "add",
+    "key": "done",
+    "expectText": "---\na: 1\ndone: true\n---\n",
+    "value": true
+   },
+   {
+    "op": "add",
+    "key": "tags",
+    "expectText": "---\na: 1\ntags:\n  - x\n  - y\n---\n",
+    "value": [
+     "x",
+     "y"
+    ],
+    "label": "lists are written block style"
+   }
+  ]
+ },
+ {
+  "id": "no-trailing-newline",
+  "note": "",
+  "text": "---\na: 1\n---",
+  "edits": [
+   {
+    "op": "set",
+    "key": "a",
+    "expectText": "---\na: 2\n---",
+    "value": 2
+   }
+  ]
+ },
+ {
+  "id": "dots-close",
+  "note": "",
+  "text": "---\na: 1\n...\nbody",
+  "edits": [
+   {
+    "op": "set",
+    "key": "a",
+    "expectText": "---\na: 2\n...\nbody",
+    "value": 2
+   }
+  ]
+ },
+ {
+  "id": "bom-kept",
+  "note": "",
+  "text": "﻿---\na: 1\n---\nx",
+  "edits": [
+   {
+    "op": "set",
+    "key": "a",
+    "expectText": "﻿---\na: 2\n---\nx",
+    "value": 2
+   }
+  ]
+ },
+ {
+  "id": "delete-nested",
+  "note": "",
+  "text": "---\nparent:\n  child: 1\n  other: 2\nz: 3\n---\n",
+  "edits": [
+   {
+    "op": "delete",
+    "key": "parent",
+    "expectText": "---\nz: 3\n---\n",
+    "label": "nested lines removed with their key"
+   }
+  ]
+ },
+ {
+  "id": "trailing-whitespace-preserved",
+  "note": "",
+  "text": "---\ntrailing: value   \nb: 1\n---\n",
+  "edits": [
+   {
+    "op": "set",
+    "key": "b",
+    "expectText": "---\ntrailing: value   \nb: 2\n---\n",
+    "value": 2
+   }
+  ]
+ },
+ {
+  "id": "pm-nested-map",
+  "note": "project-manager shape: a nested schedule map; editing a sibling scalar leaves the nested block untouched",
+  "text": "---\nschedule:\n  start: 2025-01-01\n  due: 2025-02-01\nowner: me\n---\n",
+  "edits": [
+   {
+    "op": "set",
+    "key": "owner",
+    "expectText": "---\nschedule:\n  start: 2025-01-01\n  due: 2025-02-01\nowner: you\n---\n",
+    "value": "you",
+    "label": "nested map bytes untouched when a sibling scalar changes"
+   },
+   {
+    "op": "delete",
+    "key": "schedule",
+    "expectText": "---\nowner: me\n---\n",
+    "label": "nested map removed with its key"
+   }
+  ]
+ },
+ {
+  "id": "pm-comment-sibling",
+  "note": "project-manager shape: comments between keys; editing one value must keep both comments and the other key",
+  "text": "---\n# project meta\nname: Alpha\n# the current phase\nphase: 1\n---\nbody\n",
+  "edits": [
+   {
+    "op": "set",
+    "key": "phase",
+    "expectText": "---\n# project meta\nname: Alpha\n# the current phase\nphase: 2\n---\nbody\n",
+    "value": 2,
+    "label": "both comments + the sibling key survive"
+   }
+  ]
+ }
+]

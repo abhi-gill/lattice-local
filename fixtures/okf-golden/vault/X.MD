@@ -1,0 +1,4 @@
+---
+type: note
+---
+uppercase extension

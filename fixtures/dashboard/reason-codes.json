@@ -1,0 +1,72 @@
+{
+ "reasons": [
+  {
+   "code": "not_configured",
+   "message": "No control center is set for this brain."
+  },
+  {
+   "code": "no_password",
+   "message": "No control-center password is saved for this brain."
+  },
+  {
+   "code": "bad_password",
+   "message": "The control center refused the saved password. Set it again."
+  },
+  {
+   "code": "rate_limited",
+   "message": "The control center is limiting logins. Try again later."
+  },
+  {
+   "code": "session_refused",
+   "message": "The control center refused this session after a new login."
+  },
+  {
+   "code": "forbidden",
+   "message": "The control center refused this login for that page."
+  },
+  {
+   "code": "route_missing",
+   "message": "Not available on this control center."
+  },
+  {
+   "code": "server_error",
+   "message": "The control center reported an error."
+  },
+  {
+   "code": "server_not_set_up",
+   "message": "The control center has no password set yet."
+  },
+  {
+   "code": "timeout",
+   "message": "The control center did not answer in time."
+  },
+  {
+   "code": "unreachable",
+   "message": "The control center is unreachable."
+  },
+  {
+   "code": "tls",
+   "message": "The control center's certificate or TLS handshake was refused."
+  },
+  {
+   "code": "malformed",
+   "message": "The control center's answer was not understood."
+  },
+  {
+   "code": "too_large",
+   "message": "The control center's answer is too large."
+  },
+  {
+   "code": "blocked",
+   "message": "The request was not sent."
+  },
+  {
+   "code": "bad_input",
+   "message": "That value is not accepted."
+  },
+  {
+   "code": "storage_error",
+   "message": "The dashboard cache could not be read or written."
+  }
+ ]
+}

@@ -1,0 +1,73 @@
+name: release-please
+
+# Automatic versioning (LCC-27, docs/release.md). On every push to main, release-please reads the conventional commits since the
+# last release and keeps ONE release PR open ("chore(release): vX.Y.Z"): it bumps package.json, src-tauri/tauri.conf.json,
+# src-tauri/Cargo.toml and Cargo.lock's own package entry and writes CHANGELOG.md. Merging that PR creates the v* tag and a
+# GitHub release in this repository; this workflow then starts release.yml for the tag.
+#
+# Why release.yml is started here and not by the tag: a tag created with the default GITHUB_TOKEN does not trigger
+# `on: push: tags` workflows (GitHub's guard against workflow loops). workflow_dispatch is the documented exception that
+# GITHUB_TOKEN may trigger, so the step below runs `gh workflow run release.yml --ref <tag>`. No PAT, no App token, no new secret.
+# The same guard means ci does not run on the release PR by itself, so the PR's branch gets a workflow_dispatch of ci.yml.
+#
+# One repository setting is needed once, by Abhi (not a secret): Settings > Actions > General > Workflow permissions >
+# "Allow GitHub Actions to create and approve pull requests". Without it the first step fails with a clear error and nothing is created.
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # the release branch, the v* tag and the GitHub release
+      pull-requests: write # the release PR
+      issues: write # release-please labels the release PR
+      actions: write # gh workflow run (ci on the release branch, release.yml on the tag)
+    steps:
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        id: rp
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      - name: run ci on the release PR branch
+        if: ${{ steps.rp.outputs.prs_created == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRS: ${{ steps.rp.outputs.prs }}
+        run: |
+          set -euo pipefail
+          for branch in $(jq -r '.[].headBranchName' <<<"$PRS"); do
+            gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$branch"
+            echo "ci started on $branch" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ steps.rp.outputs.release_created == 'true' }}
+        with:
+          ref: ${{ steps.rp.outputs.tag_name }}
+          persist-credentials: false
+
+      - name: the tag matches the version files
+        if: ${{ steps.rp.outputs.release_created == 'true' }}
+        env:
+          TAG: ${{ steps.rp.outputs.tag_name }}
+        run: node scripts/check-versions.mjs --tag "$TAG"
+
+      - name: start release.yml for the tag
+        if: ${{ steps.rp.outputs.release_created == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.rp.outputs.tag_name }}
+        run: |
+          set -euo pipefail
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG"
+          echo "release.yml started for $TAG" >> "$GITHUB_STEP_SUMMARY"

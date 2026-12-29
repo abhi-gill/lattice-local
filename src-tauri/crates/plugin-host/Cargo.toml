@@ -1,0 +1,37 @@
+[package]
+name = "plugin-host"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+rand = "0.8"
+tracing = "0.1"
+url = "2"
+# Same version + feature set as brain-client so the compiled rlib is reused (no extra build).
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "json", "stream"] }
+# Child-process spawn + streamed stdout/stderr for the git exec broker (05-09). The workspace app
+# already builds tokio with "full", so these features unify and add no extra tokio compilation.
+tokio = { version = "1", features = ["rt", "process", "io-util", "sync"] }
+vault-fs = { path = "../vault-fs" }
+brain-client = { path = "../brain-client" }
+redact = { path = "../redact" }
+secrets = { path = "../secrets" }
+
+[features]
+# Negative-control mutations (plan 05-21, PLGN-06, D-01). Each introduces ONE realistic boundary bug
+# so scripts/run-negative-controls.sh can PROVE the plugin boundary tests detect it (PASS = caught).
+# NEVER enable by default or in a bundle/release build — audit-plugin-gate rule P7 forbids any neg_
+# feature in a default set / bundle config / release workflow.
+neg_plugin_trust_client_id = []
+neg_plugin_skip_hash = []
+neg_exec_inherit_env = []
+neg_plugin_fs_escape = []
+neg_plugin_http_redirect = []
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }

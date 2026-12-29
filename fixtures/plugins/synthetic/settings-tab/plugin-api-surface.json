@@ -1,0 +1,11 @@
+{
+  "exports": [
+    "Plugin",
+    "PluginSettingTab",
+    "Setting"
+  ],
+  "instanceMembers": [],
+  "requireTargets": [
+    "obsidian"
+  ]
+}

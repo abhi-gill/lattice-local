@@ -1,0 +1,37 @@
+[package]
+name = "sync-crypto"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+
+[features]
+# Negative-control mutation (03-05, D-17). OFF by default; the `#[cfg(feature=…)]` mutation lands in
+# 03-10 and 03-18's run-negative-controls.sh proves it FAILS its mapped test. NEVER in a `default`.
+#   neg_crypto_plaintext_fallback → disables the E2E_LOCKED guard so a keyless device would emit
+#     plaintext-looking bytes; must FAIL `tests/e2e.rs::no_plaintext_fallback` (03-10).
+neg_crypto_plaintext_fallback = []
+
+[dependencies]
+# age is the content / Vault-Data-Key envelope (X25519 + ChaCha20-Poly1305, audited) — D-05.
+age = "=0.12.1"
+# chacha20poly1305 is used ONLY for the HKDF-keyed encrypted path-meta records — D-05/D-06.
+chacha20poly1305 = "=0.11.0"
+# Content hashing / content-addressed blob ids for delta detection.
+blake3 = "=1.8.7"
+# HKDF per-file subkey derivation + hash (sha2 version matched to vault-history). hkdf 0.13 pairs
+# with sha2 0.11 (both on digest 0.11); hkdf 0.12 is digest 0.10 and will NOT type-check against
+# sha2 0.11's Sha256 (03-07 blocking fix, Rule 3).
+hkdf = "0.13"
+sha2 = "0.11"
+# bech32 builds the `AGE-SECRET-KEY-1…` string so a per-file content key HKDF(VDK,"content"||file_id)
+# becomes a deterministic age x25519 identity — age still does all AEAD/framing (D-05, no hand-roll).
+bech32 = "0.11"
+zeroize = { version = "1", features = ["alloc"] }
+secrets = { path = "../secrets" }
+redact = { path = "../redact" }
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,18 @@
+{
+  "provenance": "synthetic-generic-brain",
+  "_comment": "A non-gbrain brain with differently named tools, resources and prompts. No secrets.",
+  "serverInfo": { "name": "generic-fixture", "version": "0.0.0" },
+  "tools": [
+    { "name": "find_notes", "description": "Find notes matching a query.", "inputSchema": { "type": "object", "properties": { "q": { "type": "string" }, "max": { "type": "integer" } }, "required": ["q"] }, "annotations": { "readOnlyHint": true } },
+    { "name": "save_note", "description": "Save a new note.", "inputSchema": { "type": "object", "properties": { "content": { "type": "string" } }, "required": ["content"] }, "annotations": { "readOnlyHint": false } },
+    { "name": "fetch_doc", "description": "Fetch a document by id.", "inputSchema": { "type": "object", "properties": { "doc_id": { "type": "string" } }, "required": ["doc_id"] }, "annotations": { "readOnlyHint": true } }
+  ],
+  "resources": [
+    { "uri": "doc://handbook", "name": "Handbook", "mimeType": "text/markdown", "text": "# Handbook\nGeneric handbook body." },
+    { "uri": "doc://faq", "name": "FAQ", "mimeType": "text/markdown", "text": "# FAQ\nGeneric faq body." }
+  ],
+  "prompts": [
+    { "name": "summarize", "description": "Summarize the current note.", "text": "Summarize the following note in three bullets." },
+    { "name": "triage", "description": "Triage an inbox item.", "text": "Decide whether this item needs action." }
+  ]
+}
