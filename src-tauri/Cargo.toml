@@ -2,6 +2,7 @@
 name = "lattice"
 version = "0.0.1"
 description = "Lattice - Obsidian-grade second-brain app"
+license = "MIT"
 edition.workspace = true
 rust-version.workspace = true
 
