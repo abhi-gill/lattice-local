@@ -2,6 +2,7 @@
   "name": "lattice",
   "private": true,
   "version": "0.0.1",
+  "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@10.12.4",
   "engines": {

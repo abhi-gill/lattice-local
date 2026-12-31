@@ -11,8 +11,7 @@ agent herds and **MCP brains** — with zero SSH or VPS setup required.
 - **Per-herd brain switching:** switch any local herd between local loopback HTTP brains
   (`http://127.0.0.1:<port>/mcp`, `http://localhost:<port>/mcp`) and remote HTTPS brains
   (`https://.../mcp`) right from the Fleets board.
-- **Inbox (read-only):** inspect local herd inbox messages, per-role mailboxes, open questions, and
-  delivery ticks under `~/.local/share/herd/inbox`.
+- **Inbox (read-only, multi-inbox):** inspect shared, dedicated per-herd, and named herd inboxes (with per-role mailboxes, open questions, and delivery ticks) and switch a herd's active inbox directly from its fleet card.
 - **Brains (multi-brain MCP client):** configure and inspect any number of local (stdio or loopback
   HTTP) and remote HTTPS MCP brains with strict per-brain isolation and OS-keychain credentials.
 - **Zero VPS / zero SSH:** this repository contains no remote SSH bridge, VPS configuration, or
@@ -57,7 +56,14 @@ repo is needed.
 - [`docs/BRAINS.md`](docs/BRAINS.md) — N-brain MCP client and isolation guarantees
 - [`docs/UPDATER.md`](docs/UPDATER.md) — Rust-driven updater architecture
 - [`docs/release.md`](docs/release.md) — release process for forks
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — contributor guide, security invariants, and verification suite
+- [`SECURITY.md`](SECURITY.md) — vulnerability reporting policy and security boundaries
+- [`LICENSE.md`](LICENSE.md) — MIT license
 - [`CLAUDE.md`](CLAUDE.md) — repository conventions and architecture notes
+
+## License
+
+MIT — see [`LICENSE.md`](LICENSE.md).
 
 ## Development checks
 
