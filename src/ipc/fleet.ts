@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 /** One agent in a fleet's team (the "herd"). Mirrors `commands::fleet::FleetAgent`. */
 export interface FleetAgent {
@@ -85,6 +86,58 @@ export function herdOpenInWarp(name: string, agent: string): Promise<void> {
 /** Open a whole herd (every agent in the fleet) as one Warp tab with a pane per agent. Returns the pane count. */
 export function fleetOpenInWarp(name: string): Promise<number> {
   return invoke<number>("fleet_open_in_warp", { name });
+}
+
+export interface TerminalDataEvent {
+  id: string;
+  /** Base64-encoded raw PTY output bytes. */
+  data: string;
+}
+
+export interface TerminalExitEvent {
+  id: string;
+  code: number | null;
+}
+
+/** Open an embedded PTY attached to one local agent (`HERDR_SESSION=... herdr agent attach <agent>`). */
+export function herdTerminalOpen(
+  name: string,
+  agent: string,
+  cols: number,
+  rows: number,
+): Promise<string> {
+  return invoke<string>("herd_terminal_open", { name, agent, cols, rows });
+}
+
+/** Write UTF-8 input bytes (keystrokes/paste) to an embedded agent terminal session. */
+export function herdTerminalWrite(id: string, data: string): Promise<void> {
+  return invoke<void>("herd_terminal_write", { id, data });
+}
+
+/** Resize an embedded agent terminal PTY. */
+export function herdTerminalResize(id: string, cols: number, rows: number): Promise<void> {
+  return invoke<void>("herd_terminal_resize", { id, cols, rows });
+}
+
+/** Close and kill an embedded agent terminal session. */
+export function herdTerminalClose(id: string): Promise<void> {
+  return invoke<void>("herd_terminal_close", { id });
+}
+
+export function onTerminalData(cb: (payload: TerminalDataEvent) => void): Promise<UnlistenFn> {
+  return listen<TerminalDataEvent>("terminal-data", (e) => cb(e.payload));
+}
+
+export function onTerminalExit(cb: (payload: TerminalExitEvent) => void): Promise<UnlistenFn> {
+  return listen<TerminalExitEvent>("terminal-exit", (e) => cb(e.payload));
+}
+
+/** Decode a base64 string into raw bytes for lossless `Terminal.write(Uint8Array)`. */
+export function decodeBase64(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
 }
 
 /** One role row from `<fleet-repo>/Teams/team.roles`. Mirrors `commands::fleet::provision::RosterRole`. */

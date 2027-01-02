@@ -62,6 +62,7 @@ pub fn run() {
         .manage(runtime_mode)
         .manage(external::OpenerState::default())
         .manage(commands::fleet::FleetBridge::default())
+        .manage(commands::fleet::terminal::TerminalManager::default())
         .manage(state::VaultState::default())
         .manage(state::WriteLogState::default())
         .manage(state::WatcherState::default())
@@ -179,6 +180,10 @@ pub fn run() {
             commands::fleet::herd_agent_explain,
             commands::fleet::herd_open_in_warp,
             commands::fleet::fleet_open_in_warp,
+            commands::fleet::herd_terminal_open,
+            commands::fleet::herd_terminal_write,
+            commands::fleet::herd_terminal_resize,
+            commands::fleet::herd_terminal_close,
             commands::fleet::local_herd_config_get,
             commands::fleet::local_herd_config_set,
             commands::fleet::local_herd_config_sync,

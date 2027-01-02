@@ -25,6 +25,10 @@ herd_agent_view
 herd_agent_explain
 herd_open_in_warp
 fleet_open_in_warp
+herd_terminal_open
+herd_terminal_write
+herd_terminal_resize
+herd_terminal_close
 local_herd_config_get
 local_herd_config_set
 local_herd_config_sync

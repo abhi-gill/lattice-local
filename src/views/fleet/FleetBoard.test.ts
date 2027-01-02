@@ -461,6 +461,56 @@ describe("Fleets view rows", () => {
     });
     expect(document.querySelector('[data-testid="switch-brain-msg-main"]')?.textContent).toContain("switched to local-dev");
   });
+
+  it("opens the agent drawer side-by-side inside .fleet-cc with Expand/Split toggle", async () => {
+    h.herdAgentView.mockResolvedValue("agent snapshot output");
+    h.fleetCached.mockResolvedValue({
+      updatedAtMs: Date.now(),
+      refreshing: false,
+      lastError: null,
+      fleets: [
+        {
+          name: "main",
+          session: "Herd-main",
+          serviceActive: true,
+          local: true,
+          localManaged: true,
+          brain: null,
+          agents: [agent("lead-dev", "idle")],
+          error: null,
+        },
+      ],
+    });
+    await open();
+
+    const board = document.querySelector<HTMLElement>('[data-testid="fleet-board"]')!;
+    const agentBtn = document.querySelector<HTMLButtonElement>(".fcc-agent")!;
+    agentBtn.click();
+    await settle();
+
+    const drawer = board.querySelector<HTMLElement>('[data-testid="agent-drawer"]')!;
+    expect(drawer).not.toBeNull();
+    expect(document.querySelector(".fcc-drawer-scrim")).toBeNull();
+    expect(agentBtn.classList.contains("selected")).toBe(true);
+    expect(drawer.querySelector('[data-testid="drill-tab-terminal"]')).not.toBeNull();
+
+    const expandBtn = drawer.querySelector<HTMLButtonElement>('[data-testid="drawer-expand"]')!;
+    expect(expandBtn.textContent?.trim()).toBe("Expand");
+    expandBtn.click();
+    flushSync();
+    expect(board.classList.contains("drawer-expanded")).toBe(true);
+    expect(expandBtn.textContent?.trim()).toBe("Split");
+
+    expandBtn.click();
+    flushSync();
+    expect(board.classList.contains("drawer-expanded")).toBe(false);
+    expect(expandBtn.textContent?.trim()).toBe("Expand");
+
+    drawer.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
+    flushSync();
+    expect(board.classList.contains("drawer-expanded")).toBe(false);
+    expect(document.querySelector('[data-testid="agent-drawer"]')).toBeNull();
+  });
 });
 
 describe("Fleets view stylesheet", () => {

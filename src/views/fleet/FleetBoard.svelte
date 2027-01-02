@@ -7,6 +7,7 @@
   import Notifications from "./Notifications.svelte";
   import EventCoverage from "./EventCoverage.svelte";
   import LocalHerdCreate from "./LocalHerdCreate.svelte";
+  import AgentTerminal from "./AgentTerminal.svelte";
   import {
     fleetCached,
     fleetRefreshNow,
@@ -44,16 +45,18 @@
   let showAlerts = $state(false);
   let showCreate = $state(false);
 
-  // Agent drill-down (herdr agent read / explain).
+  // Agent drill-down (herdr agent read / explain / embedded terminal).
   let drill = $state<{ fleet: string; agent: string; title: string; local: boolean } | null>(null);
   let drillText = $state("");
   let drillLoading = $state(false);
-  let drillMode = $state<"read" | "explain">("read");
+  let drillMode = $state<"read" | "explain" | "terminal">("read");
+  let drawerExpanded = $state(false);
 
-  // Drawer width: drag the left edge; clamped to [DRAWER_MIN, 50% of the window]; remembered locally.
+  // Drawer width: drag the left edge; clamped to [DRAWER_MIN, 80% of the window leaving room for .fcc-main]; remembered locally.
   const DRAWER_KEY = "lattice:fleet:drawer-w";
   const DRAWER_MIN = 360;
-  const drawerMax = (): number => Math.max(DRAWER_MIN, Math.floor(window.innerWidth * 0.5));
+  const MAIN_MIN = 260;
+  const drawerMax = (): number => Math.max(DRAWER_MIN, Math.min(Math.floor(window.innerWidth * 0.8), window.innerWidth - MAIN_MIN));
   const clampDrawer = (w: number): number => Math.min(drawerMax(), Math.max(DRAWER_MIN, Math.round(w)));
   function loadDrawerW(): number {
     try {
@@ -66,7 +69,9 @@
   }
   let winW = $state(window.innerWidth);
   let drawerPref = $state(loadDrawerW());
-  const drawerW = $derived(Math.min(Math.max(DRAWER_MIN, Math.floor(winW * 0.5)), Math.max(DRAWER_MIN, drawerPref)));
+  const drawerW = $derived(
+    Math.min(Math.max(DRAWER_MIN, Math.min(Math.floor(winW * 0.8), winW - MAIN_MIN)), Math.max(DRAWER_MIN, drawerPref)),
+  );
   function saveDrawerW(): void {
     try {
       localStorage.setItem(DRAWER_KEY, String(drawerPref));
@@ -199,8 +204,9 @@
     drillLoading = true;
     drillText = "";
     try {
-      const call = drillMode === "read" ? herdAgentView(d.fleet, d.agent, 60) : herdAgentExplain(d.fleet, d.agent);
-      const text = await withTimeout(call, 20000, `herdr agent ${drillMode}`);
+      const mode = drillMode === "explain" ? "explain" : "read";
+      const call = mode === "read" ? herdAgentView(d.fleet, d.agent, 60) : herdAgentExplain(d.fleet, d.agent);
+      const text = await withTimeout(call, 20000, `herdr agent ${mode}`);
       if (drill === d) drillText = text;
     } catch (e) {
       if (drill === d) drillText = String(e);
@@ -482,10 +488,12 @@
     drill = null;
     drillText = "";
     warpMsg = null;
+    drawerExpanded = false;
   }
 </script>
 
-<div class="fleet-cc" data-testid="fleet-board">
+<div class="fleet-cc" class:has-drawer={Boolean(drill)} class:drawer-expanded={Boolean(drill && drawerExpanded)} data-testid="fleet-board">
+  <div class="fcc-main">
   <header class="fcc-chrome">
     <h2 class="fcc-title">Fleets</h2>
     <span class="fcc-sub">
@@ -760,6 +768,7 @@
                 <button
                   type="button"
                   class="fcc-agent"
+                  class:selected={drill?.fleet === f.name && drill?.agent === a.name}
                   onclick={() => openDrill(f.name, a.name, a.title, Boolean(f.local))}
                   title={`${a.name} · ${a.status}${a.cwd ? " · " + a.cwd : ""} — click for live view`}
                 >
@@ -779,32 +788,44 @@
       </section>
     {/each}
   </div>
-</div>
+  </div>
 
 {#if drill}
-  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="fcc-drawer-scrim" onclick={closeDrill}></div>
-  <aside class="fcc-drawer" aria-label={`Agent ${drill.agent}`} data-testid="agent-drawer" style:width="{drawerW}px">
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-    <div
-      class="fcc-drawer-resize"
-      role="separator"
-      aria-orientation="vertical"
-      aria-label="Resize terminal panel"
-      aria-valuenow={drawerW}
-      aria-valuemin={DRAWER_MIN}
-      aria-valuemax={drawerMax()}
-      tabindex="0"
-      data-testid="drawer-resize"
-      onpointerdown={startDrawerResize}
-      onkeydown={drawerResizeKey}
-    ></div>
+  <aside
+    class="fcc-drawer"
+    aria-label={`Agent ${drill.agent}`}
+    data-testid="agent-drawer"
+    style:width={drawerExpanded ? undefined : `${drawerW}px`}
+  >
+    {#if !drawerExpanded}
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+      <div
+        class="fcc-drawer-resize"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize terminal panel"
+        aria-valuenow={drawerW}
+        aria-valuemin={DRAWER_MIN}
+        aria-valuemax={drawerMax()}
+        tabindex="0"
+        data-testid="drawer-resize"
+        onpointerdown={startDrawerResize}
+        onkeydown={drawerResizeKey}
+      ></div>
+    {/if}
     <header class="fcc-drawer-head">
       <div>
         <div class="fcc-drawer-title">{drill.title}</div>
         <div class="fcc-meta">{#if drill.local}local · {/if}{drill.fleet} · {drill.agent}</div>
       </div>
       <div class="fcc-drawer-actions">
+        <button
+          type="button"
+          class="fcc-btn"
+          onclick={() => (drawerExpanded = !drawerExpanded)}
+          title={drawerExpanded ? "Return to split view" : "Expand terminal to full width"}
+          data-testid="drawer-expand"
+        >{drawerExpanded ? "Split" : "Expand"}</button>
         <button class="fcc-btn" onclick={() => void openInWarp()} title="Attach to this agent in a new Warp tab" data-testid="open-in-warp">Open in Warp</button>
         <button class="fcc-btn" onclick={closeDrill} aria-label="Close">✕</button>
       </div>
@@ -813,25 +834,49 @@
     <div class="fcc-drawer-tabs">
       <button class="fcc-tab" class:active={drillMode === "read"} onclick={() => { drillMode = "read"; void loadDrill(); }}>Snapshot</button>
       <button class="fcc-tab" class:active={drillMode === "explain"} onclick={() => { drillMode = "explain"; void loadDrill(); }}>Explain</button>
+      <button class="fcc-tab" class:active={drillMode === "terminal"} onclick={() => { drillMode = "terminal"; }} data-testid="drill-tab-terminal">Terminal</button>
       <span class="fcc-spacer"></span>
-      <button class="fcc-btn" onclick={() => void loadDrill()} title="Re-read" data-testid="drill-refresh">↻</button>
+      {#if drillMode !== "terminal"}
+        <button class="fcc-btn" onclick={() => void loadDrill()} title="Re-read" data-testid="drill-refresh">↻</button>
+      {/if}
     </div>
-    <pre class="fcc-drawer-body" data-testid="drill-body">{drillLoading ? "loading…" : drillText || "(empty)"}</pre>
+    {#if drillMode === "terminal"}
+      {#key `${drill.fleet}:${drill.agent}`}
+        <AgentTerminal fleet={drill.fleet} agent={drill.agent} />
+      {/key}
+    {:else}
+      <pre class="fcc-drawer-body" data-testid="drill-body">{drillLoading ? "loading…" : drillText || "(empty)"}</pre>
+    {/if}
   </aside>
 {/if}
+</div>
 
 <style>
   .fleet-cc {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     min-height: 0;
+    min-width: 0;
     flex: 1;
     overflow: hidden;
     background: var(--bg);
     color: var(--fg);
   }
+  .fcc-main {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    container-type: inline-size;
+  }
+  .fleet-cc.drawer-expanded .fcc-main {
+    display: none;
+  }
   .fcc-chrome {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     gap: 10px;
     padding: 10px 14px;
@@ -1099,8 +1144,12 @@
     text-align: left;
     color: var(--fg);
   }
-  .fcc-agent:hover {
+  .fcc-agent:hover,
+  .fcc-agent.selected {
     border-color: var(--accent);
+  }
+  .fcc-agent.selected {
+    background: var(--bg-side);
   }
   .fcc-agent-name {
     font-size: 0.82em;
@@ -1170,25 +1219,25 @@
   .fcc-empty.err {
     color: var(--danger);
   }
-  /* Drill-down drawer */
-  .fcc-drawer-scrim {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.35);
-    z-index: 40;
-  }
+  /* Drill-down split pane */
   .fcc-drawer {
-    position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    max-width: 50vw;
+    position: relative;
+    flex: 0 0 auto;
+    min-width: 360px;
+    max-width: 80%;
+    height: 100%;
+    min-height: 0;
     background: var(--bg);
     border-left: 1px solid var(--border);
-    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.25);
-    z-index: 41;
     display: flex;
     flex-direction: column;
+  }
+  .fleet-cc.drawer-expanded .fcc-drawer {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    border-left: 0;
   }
   .fcc-drawer-resize {
     position: absolute;
@@ -1259,16 +1308,21 @@
     word-break: break-word;
     color: var(--fg);
   }
-  @media (max-width: 760px) {
+  @container (max-width: 820px) {
     .fcc-row {
-      grid-template-columns: minmax(0, 1fr);
-      column-gap: 0;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      row-gap: 10px;
     }
-    .fcc-brain,
     .fcc-herd {
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px solid var(--border);
+      grid-column: 1 / -1;
+    }
+  }
+  @container (max-width: 480px) {
+    .fcc-row {
+      grid-template-columns: 1fr;
+    }
+    .fcc-agents {
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     }
   }
 </style>

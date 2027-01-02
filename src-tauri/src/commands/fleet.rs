@@ -24,6 +24,7 @@ use tauri::State;
 pub(crate) mod inbox;
 pub(crate) mod local;
 pub(crate) mod provision;
+pub(crate) mod terminal;
 
 const SLOW_EVERY: Duration = Duration::from_secs(300);
 const MCP_RETRY_EVERY: Duration = Duration::from_secs(30);
@@ -566,6 +567,53 @@ pub async fn herd_agent_explain(
         .ok_or(AppError::Invalid("unknown local fleet"))?;
     let _busy = crate::dock_icon::busy();
     run_blocking(move || local::explain_agent(&meta.session, &agent)).await?
+}
+
+#[tauri::command]
+pub fn herd_terminal_open(
+    app: tauri::AppHandle,
+    name: String,
+    agent: String,
+    cols: u16,
+    rows: u16,
+    bridge: State<'_, FleetBridge>,
+    terms: State<'_, terminal::TerminalManager>,
+) -> Result<String, AppError> {
+    if !valid_name(&name) || !valid_name(&agent) {
+        return Err(AppError::Invalid("fleet/agent name"));
+    }
+    let meta = bridge
+        .local_meta_of(&name)
+        .ok_or(AppError::Invalid("unknown local fleet"))?;
+    let herdr_bin = local::resolve_herdr_path()?;
+    terms.open_agent(app, &meta.session, &agent, &herdr_bin, cols, rows)
+}
+
+#[tauri::command]
+pub fn herd_terminal_write(
+    id: String,
+    data: String,
+    terms: State<'_, terminal::TerminalManager>,
+) -> Result<(), AppError> {
+    terms.write(&id, &data)
+}
+
+#[tauri::command]
+pub fn herd_terminal_resize(
+    id: String,
+    cols: u16,
+    rows: u16,
+    terms: State<'_, terminal::TerminalManager>,
+) -> Result<(), AppError> {
+    terms.resize(&id, cols, rows)
+}
+
+#[tauri::command]
+pub fn herd_terminal_close(
+    id: String,
+    terms: State<'_, terminal::TerminalManager>,
+) -> Result<(), AppError> {
+    terms.close(&id)
 }
 
 #[tauri::command]
