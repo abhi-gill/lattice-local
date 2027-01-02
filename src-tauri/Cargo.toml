@@ -1,6 +1,6 @@
 [package]
 name = "lattice"
-version = "0.0.1"
+version = "0.1.0"
 description = "Lattice - Obsidian-grade second-brain app"
 license = "MIT"
 edition.workspace = true
