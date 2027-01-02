@@ -132,7 +132,7 @@ export const RULES = [
       const csp = conf?.app?.security?.csp ?? {};
       const script = String(csp["script-src"] ?? "");
       if (!/\blattice-plugin:/.test(script)) out.push(fail("P3", "script-src lacks the lattice-plugin: loader scheme"));
-      if (/unsafe-eval/.test(JSON.stringify(csp))) out.push(fail("P3", "CSP contains unsafe-eval"));
+      if (/(?<!wasm-)unsafe-eval/.test(JSON.stringify(csp))) out.push(fail("P3", "CSP contains unsafe-eval"));
       if (/https?:\/\/|blob:|\*/.test(script)) out.push(fail("P3", `script-src widened beyond the delta: "${script}"`));
       if (String(csp["form-action"] ?? "") !== "'none'") out.push(fail("P3", "form-action must be 'none' (A3)"));
       return out;

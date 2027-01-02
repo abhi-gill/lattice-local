@@ -5,7 +5,7 @@ declare module "node:crypto" {
 }
 declare module "node:fs" {
   export function readFileSync(path: string): Uint8Array;
-  export function readFileSync(path: string, encoding: "utf8"): string;
+  export function readFileSync(path: string, encoding: "utf8" | "base64"): string;
   export function writeFileSync(path: string, data: string | Uint8Array): void;
   export function existsSync(path: string): boolean;
   export function mkdtempSync(prefix: string): string;
@@ -18,6 +18,9 @@ declare module "node:fs" {
     path: string,
     opts: { withFileTypes: true },
   ): { name: string; isDirectory(): boolean; isFile(): boolean }[];
+}
+declare module "node:module" {
+  export function createRequire(url: string): { resolve(id: string): string };
 }
 declare module "node:path" {
   export function join(...parts: string[]): string;

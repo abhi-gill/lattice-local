@@ -55,6 +55,7 @@
     "@tauri-apps/api": "2.12.4",
     "buffer": "6.0.3",
     "fuzzysort": "4.0.2",
+    "ghostty-web": "0.4.0",
     "mermaid": "12.2.0",
     "moment": "2.31.0",
     "svelte": "^5.57.2",

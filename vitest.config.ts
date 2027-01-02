@@ -1,8 +1,9 @@
 import { defineConfig } from "vitest/config";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { ghosttyWasmPlugin } from "./vite.config";
 
 export default defineConfig({
-  plugins: [svelte()],
+  plugins: [svelte(), ghosttyWasmPlugin()],
   resolve: { conditions: ["browser"] },
   test: {
     environment: "jsdom",

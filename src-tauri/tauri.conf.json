@@ -22,7 +22,7 @@
     "security": {
       "csp": {
         "default-src": "'self'",
-        "script-src": "'self' lattice-plugin:",
+        "script-src": "'self' lattice-plugin: 'wasm-unsafe-eval'",
         "style-src": "'self' 'unsafe-inline'",
         "img-src": "'self' data: asset:",
         "font-src": "'self'",

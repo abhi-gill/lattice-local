@@ -145,7 +145,7 @@ export function audit(root = path.resolve(path.dirname(fileURLToPath(import.meta
       v.push(`tauri.conf.json: connect-src must be exactly "${EXPECTED_CONNECT_SRC}" (got "${csp["connect-src"]}")`);
     }
     const script = csp["script-src"] ?? "";
-    if (/unsafe-eval/.test(script)) v.push("tauri.conf.json: script-src contains unsafe-eval");
+    if (/(?<!wasm-)unsafe-eval/.test(script)) v.push("tauri.conf.json: script-src contains unsafe-eval");
     if (/https?:|wss?:|\*/.test(script)) v.push("tauri.conf.json: script-src contains a remote host");
     // Plugin loader delta (05-04, D-02): the ONLY script-src widening is the custom loader scheme.
     if (!/\blattice-plugin:/.test(script)) v.push("tauri.conf.json: script-src must include the lattice-plugin: loader scheme (05-04 delta)");

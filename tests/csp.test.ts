@@ -7,9 +7,10 @@ const conf = JSON.parse(raw);
 const sec = conf.app.security;
 
 describe("webview CSP (DIST-03, plugin loader delta 05-04)", () => {
-  it("applies exactly the Spike S1 plugin-loader delta and nothing more", () => {
-    // D-02 / Spike S1: the ONLY script-src widening is the hash-pinned custom loader scheme.
-    expect(sec.csp["script-src"]).toBe("'self' lattice-plugin:");
+  it("applies the plugin-loader and ghostty-web WASM deltas and nothing more", () => {
+    // D-02 / Spike S1 + ghostty-web: the ONLY script-src widenings are the hash-pinned custom
+    // loader scheme and 'wasm-unsafe-eval' (WASM compilation only — NOT JS 'unsafe-eval').
+    expect(sec.csp["script-src"]).toBe("'self' lattice-plugin: 'wasm-unsafe-eval'");
     // Assumption A3: close the form-submit / top-level navigation exfiltration channel.
     expect(sec.csp["form-action"]).toBe("'none'");
     // connect-src is unchanged and network-free: no new network origin was opened.
@@ -17,13 +18,13 @@ describe("webview CSP (DIST-03, plugin loader delta 05-04)", () => {
     expect(sec.csp["default-src"]).toBe("'self'");
     expect(sec.csp["object-src"]).toBe("'none'");
   });
-  it("negative controls: no eval relaxation and no remote/blob script source", () => {
-    // D-02: the loader works WITHOUT 'unsafe-eval' — it must never appear anywhere in the CSP.
-    expect(JSON.stringify(sec.csp)).not.toMatch(/unsafe-eval/);
-    // script-src must not gain eval, blob/data script sources, a remote host, or a wildcard.
-    expect(sec.csp["script-src"]).not.toMatch(/unsafe-eval|unsafe-inline|blob:|data:|wss?:|https?:\/\/|\*/);
+  it("negative controls: no JS unsafe-eval relaxation and no remote/blob script source", () => {
+    // JS 'unsafe-eval' must never appear anywhere in the CSP; only 'wasm-unsafe-eval' is allowed.
+    expect(JSON.stringify(sec.csp)).not.toMatch(/(?<!wasm-)unsafe-eval/);
+    // script-src must not gain JS eval, blob/data script sources, a remote host, or a wildcard.
+    expect(sec.csp["script-src"]).not.toMatch(/(?<!wasm-)unsafe-eval|unsafe-inline|blob:|data:|wss?:|https?:\/\/|\*/);
     for (const [k, v] of Object.entries(sec.csp)) {
-      expect(String(v), k).not.toMatch(/unsafe-eval|wss?:|https:|\*/);
+      expect(String(v), k).not.toMatch(/(?<!wasm-)unsafe-eval|wss?:|https:|\*/);
     }
   });
   it("keeps globals and dangerous keys off", () => {

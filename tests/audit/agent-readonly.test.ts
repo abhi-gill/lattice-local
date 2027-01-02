@@ -130,7 +130,14 @@ function walk(dir: string, out: string[]): void {
 // (validates and persists the user's fleet-config git repo URL and under-$HOME checkout path; = 115 lines).
 // Re-pinned for multi-inbox switching: +1 command, registered in all three ACL places (+ dist-isolation), non-secret:
 //   local_herd_inbox_set — switches a local herd's inbox (`shared`, per-herd `<herd>/state/inbox`, or named; = 116 lines).
-const COMMANDS_LIST_SHA256 = "c4e520a3b772e7af8296a692f7991020008c65b3088f6ad82665f671a24fc180";
+// Re-pinned for embedded agent terminals (portable-pty + ghostty-web): +4 commands, registered in all three ACL places
+// (+ dist-isolation), none secret-shaped. Only validated local `HERDR_SESSION=... herdr agent attach <agent>` sessions
+// may be opened (no shell execution, no arbitrary command string from the webview; = 120 lines):
+//   herd_terminal_open — spawns a PTY attached to a validated local fleet/agent; returns opaque session id.
+//   herd_terminal_write — writes user keystrokes to an existing PTY session by id.
+//   herd_terminal_resize — resizes an existing PTY session (clamped bounds).
+//   herd_terminal_close — kills and removes an existing PTY session.
+const COMMANDS_LIST_SHA256 = "4ae1fbe9338f7c4c613a8ba8e8f51357c55bf3e703d7ec6918e8f9d98319e549";
 
 describe("agent read-only audit", () => {
   it("src/agent contains no write APIs or HTML/eval/dynamic-import sinks", () => {
