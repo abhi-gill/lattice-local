@@ -2,8 +2,11 @@
 
 ## Overview
 
-**Lattice (local-first)** is a macOS-first Tauri 2 desktop app (Rust core + Svelte 5 frontend) for
-managing:
+**Lattice (local-first)** is a macOS-first Tauri 2 desktop app (Rust core + Svelte 5 frontend) and
+the desktop control center in the three-component local-first ecosystem alongside
+[`abhi-gill/herdr-fleet-local`](https://github.com/abhi-gill/herdr-fleet-local) and
+[`abhi-gill/brain-vault-local`](https://github.com/abhi-gill/brain-vault-local) (default loopback
+brain `http://127.0.0.1:8080/mcp`) for managing:
 
 - **Local Herdr herds** under `$HOME/herd-*` (zero SSH, zero VPS dependencies).
 - **Read-only Herd Inbox** snapshots from `~/.local/share/herd/inbox`.

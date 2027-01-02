@@ -12,7 +12,9 @@ To use it, give your agent this prompt:
 
 Lattice (local-first) is a macOS desktop app (Tauri 2: Rust and Svelte) that manages local Herdr
 agent herds under `~/herd-*`, their read-only Herd Inbox (`~/.local/share/herd/inbox`), and the
-local or remote HTTPS MCP brains they connect to.
+local or remote HTTPS MCP brains they connect to. It pairs directly with
+[`herdr-fleet-local`](https://github.com/abhi-gill/herdr-fleet-local) and
+[`brain-vault-local`](https://github.com/abhi-gill/brain-vault-local).
 
 - **Zero SSH / zero VPS:** this repository contains no SSH bridge or remote fleet config.
 - **Both local and remote brains:** local herds can connect to loopback HTTP brains
@@ -105,9 +107,11 @@ pnpm mac:install
 
 - **Fleets:** one row per `~/herd-<name>` folder on this Mac, with a **Switch** button to point a
   herd at any local or remote brain, an **Inbox** jump button, and **+ New local herd** (configure
-  your own fleet-config git repo URL and local checkout path inside the panel).
+  your own fleet-config git repo URL such as [`herdr-fleet-local`](https://github.com/abhi-gill/herdr-fleet-local)
+  and local checkout path inside the panel).
 - **Inbox:** strictly read-only view of `~/.local/share/herd/inbox`.
-- **Brains:** add and manage any local (loopback HTTP / stdio) or remote HTTPS MCP brains.
+- **Brains:** add and manage any local (loopback HTTP such as [`brain-vault-local`](https://github.com/abhi-gill/brain-vault-local)
+  on `http://127.0.0.1:8080/mcp`, or stdio) and remote HTTPS MCP brains.
 
 ## Updating later
 

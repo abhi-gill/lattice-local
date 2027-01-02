@@ -380,7 +380,9 @@ pub(super) fn validate_repo_dir_override(home: &Path, raw: &str) -> Result<PathB
 /// Locate the fleet-config checkout under `home`:
 /// 1. Saved KV override (only accepted if under `home` without `..`),
 /// 2. Parent of `~/.local/bin/herd` symlink if it points at `<repo>/bin/herd` with `provision-local.sh`,
-/// 3. Default clone target `$HOME/Github/herd-fleet`.
+/// 3. Preferred local checkouts `$HOME/Github/herdr-fleet-local` / `$HOME/herdr-fleet-local`,
+/// 4. Legacy fallbacks `$HOME/Github/herd-fleet` / `$HOME/herd-fleet`,
+/// 5. Default clone target `$HOME/Github/herdr-fleet-local`.
 pub(super) fn resolve_repo_dir(home: &Path, saved_override: Option<&str>) -> PathBuf {
     if let Some(raw) = saved_override.map(str::trim).filter(|s| !s.is_empty()) {
         if let Ok(resolved) = validate_repo_dir_override(home, raw) {
@@ -406,17 +408,27 @@ pub(super) fn resolve_repo_dir(home: &Path, saved_override: Option<&str>) -> Pat
         }
     }
 
-    let github_checkout = home.join("Github").join("herd-fleet");
-    if is_valid_repo_dir(&github_checkout) {
-        return github_checkout;
+    let preferred_github = home.join("Github").join("herdr-fleet-local");
+    if is_valid_repo_dir(&preferred_github) {
+        return preferred_github;
     }
 
-    let home_checkout = home.join("herd-fleet");
-    if is_valid_repo_dir(&home_checkout) {
-        return home_checkout;
+    let preferred_home = home.join("herdr-fleet-local");
+    if is_valid_repo_dir(&preferred_home) {
+        return preferred_home;
     }
 
-    github_checkout
+    let legacy_github = home.join("Github").join("herd-fleet");
+    if is_valid_repo_dir(&legacy_github) {
+        return legacy_github;
+    }
+
+    let legacy_home = home.join("herd-fleet");
+    if is_valid_repo_dir(&legacy_home) {
+        return legacy_home;
+    }
+
+    preferred_github
 }
 
 /// Read `HERD_OPERATOR` from an existing `~/.config/herd/herds/*.env` without shell execution, or
@@ -1490,8 +1502,20 @@ echo "ok team $*"
         let home = tmp.path();
 
         // Rejects traversal outside home.
-        assert_eq!(resolve_repo_dir(home, Some("../../etc")), home.join("Github/herd-fleet"));
-        assert_eq!(resolve_repo_dir(home, Some("/tmp/outside")), home.join("Github/herd-fleet"));
+        assert_eq!(resolve_repo_dir(home, Some("../../etc")), home.join("Github/herdr-fleet-local"));
+        assert_eq!(resolve_repo_dir(home, Some("/tmp/outside")), home.join("Github/herdr-fleet-local"));
+
+        // Falls back to legacy ~/Github/herd-fleet when only it exists.
+        let legacy = home.join("Github/herd-fleet");
+        fs::create_dir_all(&legacy).unwrap();
+        fs::write(legacy.join("provision-local.sh"), "#!/bin/sh\n").unwrap();
+        assert_eq!(resolve_repo_dir(home, None), legacy);
+
+        // Prefers ~/Github/herdr-fleet-local when both exist.
+        let preferred = home.join("Github/herdr-fleet-local");
+        fs::create_dir_all(&preferred).unwrap();
+        fs::write(preferred.join("provision-local.sh"), "#!/bin/sh\n").unwrap();
+        assert_eq!(resolve_repo_dir(home, None), preferred);
 
         // Accepts valid under-home override.
         assert_eq!(

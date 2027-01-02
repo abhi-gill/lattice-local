@@ -17,6 +17,14 @@ agent herds and **MCP brains** — with zero SSH or VPS setup required.
 - **Zero VPS / zero SSH:** this repository contains no remote SSH bridge, VPS configuration, or
   personal keys.
 
+## Cohesive Local-First Ecosystem
+
+| Component | Repository | Role in the System |
+| --- | --- | --- |
+| **Desktop Control Center** | [`abhi-gill/lattice-local`](https://github.com/abhi-gill/lattice-local) (this repo) | macOS Tauri 2 app for managing local herds, switching per-herd brains & inboxes, read-only multi-inbox viewing, Vault editing, and isolated N-brain MCP access |
+| **Fleet & Agent Teams** | [`abhi-gill/herdr-fleet-local`](https://github.com/abhi-gill/herdr-fleet-local) | Provisions local `~/herd-*` homes, Herdr sessions, dev & review rosters, CLI tools (`bin/herd*`), multi-inbox messaging, and usage governor |
+| **Vault + MCP Brain** | [`abhi-gill/brain-vault-local`](https://github.com/abhi-gill/brain-vault-local) | Obsidian vault template and `gbrain` MCP server exposed via `scripts/brain-serve.sh` at `http://127.0.0.1:8080/mcp` |
+
 ## Architecture
 
 Lattice is organized around a strict privilege boundary: the Svelte 5 webview communicates with the
@@ -135,8 +143,9 @@ For an agent-assisted installation walkthrough, see [`ASK_AGENT_TO_INSTALL.md`](
 
 Click **+ New local herd** on the Fleets tab and click **Configure** to supply:
 
-- a git repo URL (`git@github.com:<owner>/<repo>.git` or `https://github.com/<owner>/<repo>.git`), and
-- a local checkout path inside your home directory (default `~/Github/herd-fleet`).
+- a git repo URL (for example `https://github.com/abhi-gill/herdr-fleet-local.git` or your fork), and
+- a local checkout path inside your home directory (default `~/Github/herdr-fleet-local`; legacy
+  `~/Github/herd-fleet` checkouts are still auto-discovered as a fallback).
 
 Your repo is expected to provide `provision-local.sh`, `Teams/team.roles`, and optionally `bin/herd`
 and `bin/herd-team`. If you only want to monitor existing `~/herd-*` directories, no fleet-config

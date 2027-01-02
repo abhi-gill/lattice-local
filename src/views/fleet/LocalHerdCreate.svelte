@@ -327,7 +327,7 @@
             <input
               type="text"
               bind:value={repoUrlDraft}
-              placeholder="git@github.com:org/herd-fleet.git"
+              placeholder="https://github.com/<owner>/herdr-fleet-local.git"
               autocomplete="off"
               spellcheck="false"
               data-testid="lhc-repo-url-input"
@@ -338,7 +338,7 @@
             <input
               type="text"
               bind:value={repoDirDraft}
-              placeholder="~/Github/herd-fleet"
+              placeholder="~/Github/herdr-fleet-local"
               autocomplete="off"
               spellcheck="false"
               data-testid="lhc-repo-dir-input"

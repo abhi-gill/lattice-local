@@ -74,6 +74,11 @@ the Connectors field; it is stored in the keychain and not shown again. The app 
 `GBRAIN_AUTHORIZATION` or `.mcp.json`; that environment variable is only for manual checks outside
 the app.
 
+To run a local `gbrain` HTTP MCP server paired with this preset, initialize a private vault from
+[`brain-vault-local`](https://github.com/abhi-gill/brain-vault-local) and run
+`./scripts/brain-serve.sh run` (or `./scripts/brain-serve.sh install-service` on macOS). It binds
+strictly to `127.0.0.1:8080` and exposes `/mcp`, `/health`, and `/admin`.
+
 ### Optional: capture a secret-free capabilities fixture
 
 1. Using your own credential outside the app, call `tools/list` on the gbrain server.
